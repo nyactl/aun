@@ -101,7 +101,7 @@ describe('renderables', () => {
     ).toEqual([
       { language: 'mermaid', source: 'flowchart LR\n  A --> B', inline: false, sourceLine: 4 },
       { language: 'math', source: 'x', inline: true, sourceLine: 8 },
-      { language: 'math', source: '\ny\n', inline: false, sourceLine: 11 },
+      { language: 'math', source: '\ny\n', inline: false, sourceLine: 10 },
     ]);
   });
 });

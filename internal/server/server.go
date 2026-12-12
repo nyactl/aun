@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/nyactl/lantern/internal/configuration"
+	"github.com/nyactl/lantern/internal/renderers"
 	"github.com/nyactl/lantern/internal/session"
 )
 
@@ -35,6 +36,7 @@ type Server struct {
 	token    string
 	listener net.Listener
 	handler  http.Handler
+	cache    renderers.Cache
 }
 
 // Listen binds the configured address. The server answers once Serve runs.
@@ -43,12 +45,17 @@ func Listen(options Options) (*Server, error) {
 	if _, err := rand.Read(secret); err != nil {
 		return nil, err
 	}
+	cacheDirectory, err := options.Configuration.CacheDirectory()
+	if err != nil {
+		return nil, err
+	}
+	cache := renderers.Cache{Directory: cacheDirectory, RegistryURL: options.Configuration.Resolver.RegistryURL}
 	address := net.JoinHostPort(options.Configuration.Server.BindAddress, strconv.Itoa(options.Configuration.Server.Port))
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{options: options, token: hex.EncodeToString(secret), listener: listener}
+	server := &Server{options: options, token: hex.EncodeToString(secret), listener: listener, cache: cache}
 	server.handler = server.routes()
 	return server, nil
 }
@@ -92,6 +99,7 @@ func (server *Server) routes() http.Handler {
 	static := http.FileServerFS(server.options.Assets)
 	mux.Handle("GET /assets/", cacheForever(static))
 	mux.Handle("GET /", server.page(static))
+	server.rendererRoutes(mux)
 	if server.options.Session != nil {
 		mux.Handle("GET /api/socket", server.authenticated(http.HandlerFunc(server.socket)))
 		mux.Handle("GET /files/", server.authenticated(http.HandlerFunc(server.documentFile)))

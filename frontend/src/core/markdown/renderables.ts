@@ -17,7 +17,10 @@ export interface Renderable {
   /** The extent of the whole construct in the document. */
   readonly from: number;
   readonly to: number;
-  /** The number of the document line the source starts on, counted from 1. */
+  /**
+   * The number of the document line the source starts on, counted from 1.
+   * Line n of the source is line `sourceLine + n - 1` of the document.
+   */
   readonly sourceLine: number;
 }
 
@@ -59,8 +62,7 @@ export function renderableAt(state: EditorState, node: SyntaxNodeRef): Renderabl
         inline: !block,
         from: node.from,
         to: node.to,
-        sourceLine:
-          block && line.to < node.to && line.to - node.from <= 2 ? line.number + 1 : line.number,
+        sourceLine: line.number,
       };
     }
     default:

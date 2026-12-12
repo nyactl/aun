@@ -31,6 +31,7 @@ func start(t *testing.T, adjust func(*configuration.Configuration)) fixture {
 		t.Fatal(err)
 	}
 	loaded := configuration.Default()
+	loaded.Resolver.CacheDirectory = filepath.Join(directory, "cache")
 	if adjust != nil {
 		adjust(&loaded)
 	}
