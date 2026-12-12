@@ -26,13 +26,23 @@
   padding: 0 32px;
 }
 
-.cm-gutters {
+/*
+ * The editor puts an empty image of the height of the font beside hidden
+ * markup. Standing on the baseline it reaches above the text and makes the
+ * line a fraction taller than the same line with its markup shown.
+ */
+.cm-editor .cm-widgetBuffer {
+  vertical-align: text-top;
+}
+
+/* Two classes, because the editor's own light colours come with two. */
+.cm-editor .cm-gutters {
   background: var(--background);
   color: var(--foreground-muted);
   border-right: 1px solid var(--border-muted);
 }
 
-.cm-activeLineGutter {
+.cm-editor .cm-activeLineGutter {
   background: var(--background-muted);
   color: var(--foreground);
 }
@@ -51,10 +61,33 @@
   background: var(--attention-muted);
 }
 
-.cm-panels {
+.cm-editor .cm-panels {
   background: var(--background-muted);
   color: var(--foreground);
-  border-color: var(--border);
+}
+
+.cm-editor .cm-panels-top {
+  border-bottom: 1px solid var(--border);
+}
+
+.cm-editor .cm-panels-bottom {
+  border-top: 1px solid var(--border);
+}
+
+.cm-editor .cm-tooltip {
+  background: var(--background-muted);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+
+.cm-editor .cm-searchMatch {
+  background: var(--attention-muted);
+  outline: 1px solid var(--attention);
+}
+
+.cm-editor .cm-searchMatch-selected {
+  background: var(--accent-muted);
+  outline-color: var(--accent);
 }
 
 .cm-panels input,
@@ -215,13 +248,13 @@
   color: var(--accent);
 }
 
+/* The mark and the bullet that stands for it take the same room, so the
+   text of a list line stays where it is when the cursor shows the mark. */
 .aun-list-mark {
-  color: var(--foreground-muted);
-}
-.aun-bullet {
   display: inline-block;
-  width: 1ch;
+  min-width: 0.6em;
   text-align: center;
+  color: var(--foreground-muted);
 }
 
 .aun-task-checkbox {
@@ -365,6 +398,13 @@
   font-family: var(--font-code);
   font-size: 12px;
   white-space: pre-wrap;
+}
+/* A failure inside a sentence stays part of its line and may wrap with it. */
+span.aun-render-failure {
+  padding: 1px 6px;
+  font-size: 0.8em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 span.aun-render-failure-message {
   margin-left: 0.5em;
