@@ -1,4 +1,4 @@
-// Package protocol defines the messages lantern exchanges with the browser
+// Package protocol defines the messages aun exchanges with the browser
 // page (JSON over a WebSocket) and with an attached editor (JSON lines over
 // standard input and output). Both sides check Version before anything else.
 package protocol
@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/nyactl/lantern/internal/textlines"
+	"github.com/nyactl/aun/internal/textlines"
 )
 
 // Version changes whenever a message changes in a way older peers cannot read.

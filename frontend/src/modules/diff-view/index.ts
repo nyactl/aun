@@ -44,29 +44,29 @@ const diffView: ModuleFactory = (context) => {
         isOpen = false;
       },
     });
-    overlay.element.classList.add('lantern-diff');
+    overlay.element.classList.add('aun-diff');
 
     const controls = document.createElement('form');
-    controls.className = 'lantern-diff-controls';
+    controls.className = 'aun-diff-controls';
     const revisionLabel = document.createElement('label');
     revisionLabel.textContent = 'Compare with ';
     const revisionInput = document.createElement('input');
     revisionInput.name = 'revision';
     revisionInput.value = 'HEAD';
     revisionInput.spellcheck = false;
-    revisionInput.setAttribute('list', 'lantern-diff-revisions');
+    revisionInput.setAttribute('list', 'aun-diff-revisions');
     const known = document.createElement('datalist');
-    known.id = 'lantern-diff-revisions';
+    known.id = 'aun-diff-revisions';
     revisionLabel.append(revisionInput, known);
     const layoutButton = document.createElement('button');
     layoutButton.type = 'button';
     layoutButton.dataset.role = 'diff-layout';
     const status = document.createElement('span');
-    status.className = 'lantern-diff-status';
+    status.className = 'aun-diff-status';
     status.setAttribute('role', 'status');
     controls.append(revisionLabel, layoutButton, status);
     const body = document.createElement('div');
-    body.className = 'lantern-diff-body';
+    body.className = 'aun-diff-body';
     overlay.element.append(controls, body);
 
     let original: string | null = null;

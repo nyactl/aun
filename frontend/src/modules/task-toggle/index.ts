@@ -30,7 +30,7 @@ const taskToggle: ModuleFactory = (context) => {
     EditorView.domEventHandlers({
       mousedown(event, view) {
         const target = event.target;
-        if (!(target instanceof HTMLElement) || !target.matches('.lantern-task-checkbox')) {
+        if (!(target instanceof HTMLElement) || !target.matches('.aun-task-checkbox')) {
           return false;
         }
         // The box mirrors the text; the text changes, and the box follows.

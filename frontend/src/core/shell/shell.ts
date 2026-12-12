@@ -66,16 +66,16 @@ function element<Name extends keyof HTMLElementTagNameMap>(
 }
 
 class PageSidebarPanel implements SidebarPanel {
-  readonly element = element('div', 'lantern-sidebar-content');
-  readonly section = element('section', 'lantern-sidebar-panel');
+  readonly element = element('div', 'aun-sidebar-content');
+  readonly section = element('section', 'aun-sidebar-panel');
 
   constructor(
     title: string,
     private readonly sidebar: HTMLElement,
     private readonly panels: PageSidebarPanel[],
   ) {
-    const heading = element('header', 'lantern-sidebar-title', title);
-    const close = element('button', 'lantern-icon-button', '×');
+    const heading = element('header', 'aun-sidebar-title', title);
+    const close = element('button', 'aun-icon-button', '×');
     close.type = 'button';
     close.title = 'Close';
     close.addEventListener('click', () => {
@@ -114,17 +114,17 @@ class PageSidebarPanel implements SidebarPanel {
 
 /** Builds the page's frame inside `root`. */
 export function createShell(root: HTMLElement): Shell {
-  const banners = element('div', 'lantern-banners');
-  const sidebar = element('aside', 'lantern-sidebar');
+  const banners = element('div', 'aun-banners');
+  const sidebar = element('aside', 'aun-sidebar');
   sidebar.hidden = true;
-  const editorParent = element('main', 'lantern-editor');
-  const body = element('div', 'lantern-body');
+  const editorParent = element('main', 'aun-editor');
+  const body = element('div', 'aun-body');
   body.append(sidebar, editorParent);
-  const statusLeft = element('div', 'lantern-status-group');
-  const statusRight = element('div', 'lantern-status-group');
-  const status = element('footer', 'lantern-status');
+  const statusLeft = element('div', 'aun-status-group');
+  const statusRight = element('div', 'aun-status-group');
+  const status = element('footer', 'aun-status');
   status.append(statusLeft, statusRight);
-  const notifications = element('div', 'lantern-notifications');
+  const notifications = element('div', 'aun-notifications');
   notifications.setAttribute('role', 'status');
   root.append(banners, body, status, notifications);
 
@@ -134,7 +134,7 @@ export function createShell(root: HTMLElement): Shell {
     editorParent,
 
     addStatusItem(side, order) {
-      const item = element('span', 'lantern-status-item');
+      const item = element('span', 'aun-status-item');
       item.style.order = String(order);
       (side === 'left' ? statusLeft : statusRight).append(item);
       return {
@@ -152,13 +152,13 @@ export function createShell(root: HTMLElement): Shell {
     },
 
     openOverlay(options) {
-      const backdrop = element('div', 'lantern-overlay');
-      const box = element('section', `lantern-overlay-box lantern-overlay-${options.size}`);
+      const backdrop = element('div', 'aun-overlay');
+      const box = element('section', `aun-overlay-box aun-overlay-${options.size}`);
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-label', options.title);
-      const content = element('div', 'lantern-overlay-content');
-      const heading = element('header', 'lantern-overlay-title', options.title);
-      const closeButton = element('button', 'lantern-icon-button', '×');
+      const content = element('div', 'aun-overlay-content');
+      const heading = element('header', 'aun-overlay-title', options.title);
+      const closeButton = element('button', 'aun-icon-button', '×');
       closeButton.type = 'button';
       closeButton.title = 'Close (Escape)';
       heading.append(closeButton);
@@ -196,11 +196,11 @@ export function createShell(root: HTMLElement): Shell {
     },
 
     showBanner(message, actions) {
-      const banner = element('div', 'lantern-banner');
+      const banner = element('div', 'aun-banner');
       banner.setAttribute('role', 'alert');
-      banner.append(element('span', 'lantern-banner-message', message));
+      banner.append(element('span', 'aun-banner-message', message));
       for (const action of actions) {
-        const button = element('button', 'lantern-button', action.label);
+        const button = element('button', 'aun-button', action.label);
         button.type = 'button';
         button.addEventListener('click', () => {
           action.run();
@@ -214,11 +214,7 @@ export function createShell(root: HTMLElement): Shell {
     },
 
     notify(level, message) {
-      const notification = element(
-        'div',
-        `lantern-notification lantern-notification-${level}`,
-        message,
-      );
+      const notification = element('div', `aun-notification aun-notification-${level}`, message);
       notifications.append(notification);
       window.setTimeout(() => {
         notification.remove();

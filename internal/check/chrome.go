@@ -21,10 +21,10 @@ import (
 const maximumMessageBytes = 256 << 20
 
 // FindChrome returns the browser to drive: the given path, the one named by
-// LANTERN_CHROME, or the first installed Chrome or Chromium.
+// AUN_CHROME, or the first installed Chrome or Chromium.
 func FindChrome(preferred string) (string, error) {
 	if preferred == "" {
-		preferred = os.Getenv("LANTERN_CHROME")
+		preferred = os.Getenv("AUN_CHROME")
 	}
 	if preferred != "" {
 		return exec.LookPath(preferred)
@@ -41,7 +41,7 @@ func FindChrome(preferred string) (string, error) {
 			return path, nil
 		}
 	}
-	return "", errors.New("no Chrome or Chromium found; name one with --chrome or LANTERN_CHROME")
+	return "", errors.New("no Chrome or Chromium found; name one with --chrome or AUN_CHROME")
 }
 
 var devtoolsAddress = regexp.MustCompile(`DevTools listening on (ws://\S+)`)
@@ -58,7 +58,7 @@ type browser struct {
 }
 
 func launch(ctx context.Context, chromePath string) (*browser, error) {
-	profile, err := os.MkdirTemp("", "lantern-check-")
+	profile, err := os.MkdirTemp("", "aun-check-")
 	if err != nil {
 		return nil, err
 	}

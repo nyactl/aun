@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nyactl/lantern/internal/protocol"
-	"github.com/nyactl/lantern/internal/textlines"
+	"github.com/nyactl/aun/internal/protocol"
+	"github.com/nyactl/aun/internal/textlines"
 )
 
 // maximumPatchAttempts bounds how often an edit is merged again after the
@@ -71,7 +71,7 @@ func (session *Session) ServeEditor(input io.Reader, output io.Writer, address s
 				return err
 			}
 			if attach.ProtocolVersion != protocol.Version {
-				return fmt.Errorf("the editor plugin speaks protocol version %d, this lantern speaks %d; update the older one",
+				return fmt.Errorf("the editor plugin speaks protocol version %d, this aun speaks %d; update the older one",
 					attach.ProtocolVersion, protocol.Version)
 			}
 			session.post(func() { session.attachEditor(attach, output, address, failures) })

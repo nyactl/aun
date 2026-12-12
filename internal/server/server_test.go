@@ -13,8 +13,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/nyactl/lantern/internal/configuration"
-	"github.com/nyactl/lantern/internal/session"
+	"github.com/nyactl/aun/internal/configuration"
+	"github.com/nyactl/aun/internal/session"
 )
 
 type fixture struct {

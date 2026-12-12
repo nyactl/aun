@@ -73,7 +73,7 @@ class FoldToggle extends WidgetType {
   override toDOM(view: EditorView): HTMLElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'lantern-alert-fold';
+    button.className = 'aun-alert-fold';
     button.textContent = this.folded ? '▸' : '▾';
     button.title = this.folded ? 'Unfold the alert' : 'Fold the alert';
     button.setAttribute('aria-expanded', String(!this.folded));

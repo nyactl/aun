@@ -24,7 +24,7 @@ import (
 
 	"golang.org/x/mod/semver"
 
-	"github.com/nyactl/lantern/internal/catalog"
+	"github.com/nyactl/aun/internal/catalog"
 )
 
 // ErrNotCached reports a renderer version that has not been downloaded.
@@ -69,7 +69,7 @@ func (cache Cache) Resolve(identifier, wanted string) (string, error) {
 	if slices.Contains(versions, wanted) {
 		return wanted, nil
 	}
-	return "", fmt.Errorf("%s %s is %w; download it with: lantern update %s %s",
+	return "", fmt.Errorf("%s %s is %w; download it with: aun update %s %s",
 		identifier, wanted, ErrNotCached, identifier, wanted)
 }
 
@@ -152,7 +152,7 @@ func (cache Cache) Download(ctx context.Context, renderer catalog.Renderer, want
 		return "", fmt.Errorf("downloading %s %s: %w", renderer.Package, document.Version, err)
 	}
 	if _, err := os.Stat(filepath.Join(staging, filepath.FromSlash(renderer.Entry))); err != nil {
-		return "", fmt.Errorf("%s %s has no %s, so lantern cannot load it", renderer.Package, document.Version, renderer.Entry)
+		return "", fmt.Errorf("%s %s has no %s, so aun cannot load it", renderer.Package, document.Version, renderer.Entry)
 	}
 	if err := os.Rename(staging, filepath.Join(parent, document.Version)); err != nil {
 		return "", err
@@ -224,7 +224,7 @@ func unpack(archive io.Reader, directory string) error {
 			}
 		case tar.TypeReg:
 			if written += header.Size; written > maximumPackageBytes {
-				return errors.New("the package is larger than lantern accepts")
+				return errors.New("the package is larger than aun accepts")
 			}
 			if err := root.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 				return err

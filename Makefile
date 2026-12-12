@@ -1,5 +1,5 @@
 PROFILE ?= full
-BINARY ?= bin/lantern
+BINARY ?= bin/aun
 GO_PACKAGES = ./cmd/... ./internal/...
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo development)
 
@@ -9,15 +9,15 @@ install:
 	npm ci
 
 frontend:
-	LANTERN_PROFILE=$(PROFILE) npm run build --workspace frontend
+	AUN_PROFILE=$(PROFILE) npm run build --workspace frontend
 	touch internal/web/dist/.gitkeep
 	node scripts/check-budget.mjs $(PROFILE)
 
 build: frontend
-	go build -ldflags "-X github.com/nyactl/lantern/internal/cli.Version=$(VERSION)" -o $(BINARY) ./cmd/lantern
+	go build -ldflags "-X github.com/nyactl/aun/internal/cli.Version=$(VERSION)" -o $(BINARY) ./cmd/aun
 
 build-light:
-	$(MAKE) build PROFILE=light BINARY=bin/lantern-light
+	$(MAKE) build PROFILE=light BINARY=bin/aun-light
 
 format:
 	gofmt -w cmd internal

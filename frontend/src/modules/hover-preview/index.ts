@@ -18,10 +18,10 @@ const hoverPreview: ModuleFactory = (context) => {
           end: preview.to,
           create() {
             const dom = document.createElement('div');
-            dom.className = 'lantern-hover-preview';
+            dom.className = 'aun-hover-preview';
             dom.dataset.kind = preview.kind;
             const title = document.createElement('span');
-            title.className = 'lantern-hover-preview-kind';
+            title.className = 'aun-hover-preview-kind';
             title.textContent = titles[preview.kind];
             const text = document.createElement('span');
             text.textContent = preview.text;

@@ -4,7 +4,7 @@ Date: 2026-12-17. Status: accepted.
 
 ## Context
 
-Lantern has three parts that run in three places: a process on the machine that holds the file, a page in a browser, and a plugin inside Neovim. It has to install without a runtime, start fast, and work offline.
+Aun has three parts that run in three places: a process on the machine that holds the file, a page in a browser, and a plugin inside Neovim. It has to install without a runtime, start fast, and work offline.
 
 ## Decision
 
@@ -23,5 +23,5 @@ Lantern has three parts that run in three places: a process on the machine that 
 ## Alternatives
 
 - **Node server**: one language for server and page, but needs a runtime on every machine, including remote ones reached over SSH.
-- **Server inside Neovim (Lua)**: no extra process, but then lantern cannot run without Neovim, and the merge and renderer download logic would live in the editor.
+- **Server inside Neovim (Lua)**: no extra process, but then aun cannot run without Neovim, and the merge and renderer download logic would live in the editor.
 - **Rust**: equally fitting; Go was chosen for consistency with the owner's other tools.

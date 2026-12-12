@@ -1,4 +1,4 @@
-// Package document reads, writes and watches the file lantern edits.
+// Package document reads, writes and watches the file aun edits.
 package document
 
 import (
@@ -14,7 +14,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"github.com/nyactl/lantern/internal/protocol"
+	"github.com/nyactl/aun/internal/protocol"
 )
 
 var markdownExtensions = []string{".md", ".markdown", ".mdown", ".mkd"}
@@ -50,7 +50,7 @@ func Write(path, text string) error {
 	if information, err := os.Stat(path); err == nil {
 		mode = information.Mode().Perm()
 	}
-	temporary, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".lantern-*")
+	temporary, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".aun-*")
 	if err != nil {
 		return err
 	}

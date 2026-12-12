@@ -18,8 +18,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nyactl/lantern/internal/catalog"
-	"github.com/nyactl/lantern/internal/configuration"
+	"github.com/nyactl/aun/internal/catalog"
+	"github.com/nyactl/aun/internal/configuration"
 )
 
 var mermaid = catalog.Renderer{Identifier: "mermaid", Package: "mermaid", Entry: "dist/mermaid.esm.min.mjs"}
@@ -152,7 +152,7 @@ func TestVersionsAreSortedNewestFirst(t *testing.T) {
 	if got := cache.Versions("mermaid"); !slices.Equal(got, want) {
 		t.Errorf("Versions = %v, want %v", got, want)
 	}
-	if _, err := cache.Resolve("mermaid", "11.0.0"); !errors.Is(err, ErrNotCached) || !strings.Contains(err.Error(), "lantern update mermaid 11.0.0") {
+	if _, err := cache.Resolve("mermaid", "11.0.0"); !errors.Is(err, ErrNotCached) || !strings.Contains(err.Error(), "aun update mermaid 11.0.0") {
 		t.Errorf("err = %v", err)
 	}
 }

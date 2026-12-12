@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nyactl/lantern/internal/configuration"
+	"github.com/nyactl/aun/internal/configuration"
 )
 
 // Rendering is a rendering server's answer: the picture, or its complaint

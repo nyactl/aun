@@ -1,25 +1,25 @@
-.lantern-comparison {
+.aun-comparison {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.lantern-comparison-form {
+.aun-comparison-form {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.lantern-comparison-form input {
+.aun-comparison-form input {
   width: 12em;
   font: inherit;
 }
 
-.lantern-comparison-status {
+.aun-comparison-status {
   color: var(--foreground-muted);
 }
 
-.lantern-comparison-panes {
+.aun-comparison-panes {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
@@ -27,31 +27,31 @@
   min-height: 0;
 }
 
-.lantern-comparison-pane {
+.aun-comparison-pane {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 12px;
   overflow: auto;
 }
 
-.lantern-comparison-pane h3 {
+.aun-comparison-pane h3 {
   margin: 0 0 12px;
   font-size: 14px;
 }
 
-.lantern-comparison-picture svg {
+.aun-comparison-picture svg {
   max-width: 100%;
   height: auto;
 }
 
-.lantern-comparison-failure {
+.aun-comparison-failure {
   white-space: pre-wrap;
   font-family: var(--font-code);
   font-size: 12px;
   color: var(--danger);
 }
 
-.lantern-comparison-notice {
+.aun-comparison-notice {
   margin: 0 0 8px;
   color: var(--attention);
 }

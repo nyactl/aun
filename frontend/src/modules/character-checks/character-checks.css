@@ -1,4 +1,4 @@
-.lantern-suspicious-character {
+.aun-suspicious-character {
   background: var(--attention-muted);
   outline: 1px solid var(--attention);
   border-radius: 2px;
@@ -6,7 +6,7 @@
   padding: 0 2px;
 }
 
-.lantern-character-findings,
-.lantern-status-warning {
+.aun-character-findings,
+.aun-status-warning {
   color: var(--attention);
 }

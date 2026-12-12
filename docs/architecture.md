@@ -1,6 +1,6 @@
 # Architecture
 
-Lantern shows a text file rendered in the browser and writes the edits made there back to the file. It runs on its own (`lantern open FILE`) or attached to a Neovim buffer.
+Aun shows a text file rendered in the browser and writes the edits made there back to the file. It runs on its own (`aun open FILE`) or attached to a Neovim buffer.
 
 The reasons behind the main choices are in the decision records:
 
@@ -14,11 +14,11 @@ The reasons behind the main choices are in the decision records:
 ```mermaid
 flowchart LR
   subgraph EDITOR["Neovim (optional)"]
-    PLUGIN["lua/lantern: plugin"]
+    PLUGIN["lua/aun: plugin"]
     BUFFER[("buffer")]
     PLUGIN <--> BUFFER
   end
-  subgraph BINARY["lantern binary (Go)"]
+  subgraph BINARY["aun binary (Go)"]
     CLI["cli: open, check, update"]
     SESSION["session: shared text, merge"]
     SERVER["server: HTTP, WebSocket, token"]
@@ -46,7 +46,7 @@ flowchart LR
 
 | Path                                   | What it is                                                                                                    |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `cmd/lantern`                          | The binary's entry point.                                                                                     |
+| `cmd/aun`                              | The binary's entry point.                                                                                     |
 | `internal/cli`                         | Commands: `open`, `check`, `update`, `version`.                                                               |
 | `internal/session`                     | One document's shared text: revisions, merge, saving, the attached editor. A single goroutine owns all of it. |
 | `internal/server`                      | HTTP server: the page, the WebSocket, renderer assets, images of the document. Token and host checks.         |
@@ -56,12 +56,14 @@ flowchart LR
 | `internal/configuration`               | The configuration file and its defaults.                                                                      |
 | `internal/catalog`                     | The list of browser renderers, shared with the frontend.                                                      |
 | `internal/renderers`                   | The renderer cache, downloads from the package registry, rendering servers.                                   |
-| `internal/check`                       | `lantern check`: drives headless Chrome over the page's own renderers.                                        |
+| `internal/history`                     | Earlier versions of the file from its git repository, for the diff view.                                      |
+| `internal/check`                       | `aun check`: drives headless Chrome over the page's own renderers.                                            |
 | `internal/web`                         | The built frontend, embedded.                                                                                 |
 | `frontend/src/core`                    | The page's core.                                                                                              |
 | `frontend/src/modules`                 | One directory per module: `manifest.ts` and `index.ts`.                                                       |
 | `frontend/src/profiles`                | Build profiles: lists of manifests.                                                                           |
-| `lua/lantern`, `plugin/lantern.lua`    | The Neovim plugin.                                                                                            |
+| `lua/aun`, `plugin/aun.lua`            | The Neovim plugin.                                                                                            |
+| `scripts/check-budget.mjs`             | Checks a build against `frontend/performance-budget.json`.                                                    |
 | `e2e`                                  | End-to-end tests with Playwright, including Neovim running headless.                                          |
 
 ## The page
@@ -103,7 +105,7 @@ stateDiagram-v2
   NotInBuild --> [*]
 ```
 
-A manifest declares the module's commands (with shortcuts) and renderers, so both exist for the rest of the page before the module is loaded. The factory gets a context with the module's options, the editor, the shell, commands, rendering, the session state and the server interface.
+A manifest declares the module's commands (with shortcuts) and renderers, so both exist for the rest of the page before the module is loaded. A manifest may name a startup option: when the configuration sets it, a module that normally waits for its command is loaded at startup, which is how the outline, the reading mode and the Vim mode can start switched on. The factory gets a context with the module's options, the editor, the shell, commands, rendering, the session state and the server interface.
 
 ### Rendering
 
@@ -111,11 +113,11 @@ A manifest declares the module's commands (with shortcuts) and renderers, so bot
 flowchart LR
   FENCE["block: language and source"] --> SERVICE["render service"]
   CONFIGURATION[("configuration: source and version per renderer")] --> SERVICE
-  SERVICE -->|"source = server"| PROXY["lantern server"] --> REMOTE["Kroki or PlantUML server"]
+  SERVICE -->|"source = server"| PROXY["aun server"] --> REMOTE["Kroki or PlantUML server"]
   SERVICE -->|"browser renderer"| REGISTRY["module registry: load the renderer module"]
   REGISTRY --> LOADER["library loader"]
   LOADER -->|"bundled"| BUNDLED["chunk in the binary"]
-  LOADER -->|"cached"| CACHE["downloaded version, served by lantern"]
+  LOADER -->|"cached"| CACHE["downloaded version, served by aun"]
   LOADER -->|"cdn"| CDN["content delivery network"]
   CACHE -.->|"fails"| BUNDLED
   CDN -.->|"fails"| BUNDLED
@@ -127,7 +129,7 @@ flowchart LR
 
 Outcomes are cached by renderer, source text and theme. A failure is an outcome too: the widget shows the renderer's own message and the line it points at.
 
-`lantern check` starts the same server without a document, opens `check.html` in headless Chrome, and calls the same render service for every block of every file. The page and the check cannot disagree, because there is only one implementation.
+`aun check` starts the same server without a document, opens `check.html` in headless Chrome, and calls the same render service for every block of every file. The page and the check cannot disagree, because there is only one implementation.
 
 ## The session
 
@@ -155,6 +157,19 @@ flowchart TB
 
 The sequence of a page edit with an editor attached is drawn in [decision 4](decisions/0004-synchronization-protocol.md).
 
+## Build profiles and the performance budget
+
+A build profile is a file in `frontend/src/profiles` that lists manifests. `make build` uses `full`, `make build-light` uses `light`, which leaves out PlantUML, Graphviz, the version comparison, the diff view and the Vim mode. Code of a module that is not listed is not in the binary.
+
+The budget is written down in `frontend/performance-budget.json`:
+
+| What                                                      | Budget                  | Checked by                              |
+| --------------------------------------------------------- | ----------------------- | --------------------------------------- |
+| Scripts and styles the page loads before it shows a file  | 250 kB gzipped          | `scripts/check-budget.mjs`, every build |
+| The whole embedded frontend                               | 15 MB full, 10 MB light | `scripts/check-budget.mjs`, every build |
+| Time until a plain Markdown file of 200 sections is shown | 1000 ms                 | `e2e/tests/budget.spec.ts`              |
+| Module code requested before the document is shown        | none                    | `e2e/tests/budget.spec.ts`              |
+
 ## Security
 
 - The server binds to `127.0.0.1` unless told otherwise.
@@ -162,8 +177,8 @@ The sequence of a page edit with an editor attached is drawn in [decision 4](dec
 - Requests with a host name other than `localhost` or an IP address are refused, which stops DNS rebinding.
 - The page's content security policy allows scripts from the server itself only, plus the configured content delivery network if a renderer uses it. Remote images are blocked unless `editor.remote_images` is on.
 - Renderer output is sanitised before it enters the page.
-- Lantern makes no request to another machine unless a renderer's source is `cdn` or `server`, or the user runs `lantern update`.
+- Aun makes no request to another machine unless a renderer's source is `cdn` or `server`, or the user runs `aun update`.
 
 ## Quality gates
 
-`make check` runs, in this order: `gofmt` and Prettier checks, TypeScript in strict mode for both workspaces, the build, `go vet`, `staticcheck`, ESLint with type information, Go and frontend unit tests (including property tests for byte-exact round trips and tests for synchronization and merge), and the Playwright end-to-end tests against the built binary, Chrome and Neovim running headless.
+`make check` runs, in this order: `gofmt` and Prettier checks, TypeScript in strict mode for both workspaces, the light and the full build with their size budgets, `go vet`, `staticcheck`, ESLint with type information, Go unit tests with the race detector, frontend unit tests (including property tests for byte-exact round trips and tests for synchronization and merge), and the Playwright end-to-end tests against the built binaries, Chrome and Neovim running headless.

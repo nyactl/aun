@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { expect } from '@playwright/test';
-import { lanternBinary, repositoryRoot } from './lantern';
+import { aunBinary, repositoryRoot } from './aun';
 
 const run = promisify(execFile);
 
@@ -18,13 +18,13 @@ export class Neovim {
 
   /** Starts Neovim on a new file with the given content. */
   static async start(name: string, content: string, configuration = ''): Promise<Neovim> {
-    const directory = await mkdtemp(join(tmpdir(), 'lantern-neovim-'));
+    const directory = await mkdtemp(join(tmpdir(), 'aun-neovim-'));
     const path = join(directory, name);
     const configurationPath = join(directory, 'configuration.toml');
     const socket = join(directory, 'neovim.socket');
     await writeFile(path, content);
     await writeFile(configurationPath, configuration);
-    const setup = `lua require('lantern').setup({ binary = '${lanternBinary}', open_browser = false, configuration = '${configurationPath}' })`;
+    const setup = `lua require('aun').setup({ binary = '${aunBinary}', open_browser = false, configuration = '${configurationPath}' })`;
     const process = spawn(
       'nvim',
       [
@@ -72,13 +72,13 @@ export class Neovim {
     return this.evaluate('join(getline(1, "$"), "\\n")');
   }
 
-  /** Opens the current buffer in lantern and returns the page's address. */
-  async openLantern(): Promise<string> {
-    await this.command('LanternOpen');
+  /** Opens the current buffer in aun and returns the page's address. */
+  async openAun(): Promise<string> {
+    await this.command('AunOpen');
     let address = '';
     await expect
       .poll(async () => {
-        address = await this.lua("require('lantern').address() or ''");
+        address = await this.lua("require('aun').address() or ''");
         return address;
       })
       .toContain('http://');

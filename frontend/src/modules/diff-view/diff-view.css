@@ -1,26 +1,26 @@
-.lantern-diff {
+.aun-diff {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
 }
 
-.lantern-diff-controls {
+.aun-diff-controls {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.lantern-diff-controls input {
+.aun-diff-controls input {
   width: 16em;
   font: 13px var(--font-code);
 }
 
-.lantern-diff-status {
+.aun-diff-status {
   color: var(--foreground-muted);
 }
 
-.lantern-diff-body {
+.aun-diff-body {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -29,28 +29,28 @@
   font: 13px/1.5 var(--font-code);
 }
 
-.lantern-diff-body .cm-editor {
+.aun-diff-body .cm-editor {
   background: var(--background);
   color: var(--foreground);
 }
 
-.lantern-diff-body .cm-gutters {
+.aun-diff-body .cm-gutters {
   background: var(--background-muted);
   color: var(--foreground-muted);
   border-right: 1px solid var(--border);
 }
 
-.lantern-diff-body .cm-changedLine,
-.lantern-diff-body .cm-merge-b .cm-changedLine {
+.aun-diff-body .cm-changedLine,
+.aun-diff-body .cm-merge-b .cm-changedLine {
   background: color-mix(in srgb, var(--success) 12%, transparent);
 }
 
-.lantern-diff-body .cm-merge-a .cm-changedLine,
-.lantern-diff-body .cm-deletedChunk {
+.aun-diff-body .cm-merge-a .cm-changedLine,
+.aun-diff-body .cm-deletedChunk {
   background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
-.lantern-diff-body .cm-collapsedLines {
+.aun-diff-body .cm-collapsedLines {
   background: var(--background-muted);
   color: var(--foreground-muted);
 }

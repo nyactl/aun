@@ -1,22 +1,22 @@
-.lantern-outline {
+.aun-outline {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.lantern-outline-item {
+.aun-outline-item {
   display: flex;
   align-items: baseline;
-  padding-left: calc((var(--lantern-outline-level) - 1) * 12px);
+  padding-left: calc((var(--aun-outline-level) - 1) * 12px);
   border-radius: 6px;
 }
 
-.lantern-outline-item[aria-current] {
+.aun-outline-item[aria-current] {
   background: var(--accent-muted);
 }
 
-.lantern-outline-fold,
-.lantern-outline-link {
+.aun-outline-fold,
+.aun-outline-link {
   border: 0;
   background: none;
   color: inherit;
@@ -24,17 +24,17 @@
   cursor: pointer;
 }
 
-.lantern-outline-fold {
+.aun-outline-fold {
   width: 20px;
   padding: 0;
   color: var(--foreground-muted);
 }
 
-.lantern-outline-fold:disabled {
+.aun-outline-fold:disabled {
   visibility: hidden;
 }
 
-.lantern-outline-link {
+.aun-outline-link {
   flex: 1;
   padding: 3px 4px;
   text-align: left;
@@ -43,11 +43,11 @@
   white-space: nowrap;
 }
 
-.lantern-outline-link:hover {
+.aun-outline-link:hover {
   color: var(--accent);
 }
 
-.lantern-outline-empty {
+.aun-outline-empty {
   color: var(--foreground-muted);
   padding: 4px;
 }

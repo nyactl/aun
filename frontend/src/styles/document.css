@@ -64,17 +64,17 @@
 }
 
 /* A Markdown document reads as prose; only code is monospace. */
-.lantern-editor[data-kind='markdown'] .cm-scroller {
+.aun-editor[data-kind='markdown'] .cm-scroller {
   font-family: var(--font-prose);
   font-size: 16px;
 }
 
-.lantern-editor[data-kind='markdown'] .cm-content {
+.aun-editor[data-kind='markdown'] .cm-content {
   max-width: 1012px;
   margin: 0 auto;
 }
 
-.lantern-editor-cursor-line {
+.aun-editor-cursor-line {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
@@ -127,67 +127,67 @@
 }
 
 /* Markdown, where the source shows. */
-.lantern-editor[data-kind='markdown'] .tok-meta {
+.aun-editor[data-kind='markdown'] .tok-meta {
   color: var(--foreground-muted);
 }
 
-.lantern-heading {
+.aun-heading {
   font-weight: 600;
   line-height: 1.25;
 }
-.lantern-heading-1 {
+.aun-heading-1 {
   font-size: 2em;
   padding-top: 0.3em;
   padding-bottom: 0.3em;
   box-shadow: inset 0 -1px 0 var(--border-muted);
 }
-.lantern-heading-2 {
+.aun-heading-2 {
   font-size: 1.5em;
   padding-top: 0.5em;
   padding-bottom: 0.3em;
   box-shadow: inset 0 -1px 0 var(--border-muted);
 }
-.lantern-heading-3 {
+.aun-heading-3 {
   font-size: 1.25em;
   padding-top: 0.5em;
 }
-.lantern-heading-4 {
+.aun-heading-4 {
   font-size: 1em;
   padding-top: 0.5em;
 }
-.lantern-heading-5 {
+.aun-heading-5 {
   font-size: 0.875em;
   padding-top: 0.5em;
 }
-.lantern-heading-6 {
+.aun-heading-6 {
   font-size: 0.85em;
   padding-top: 0.5em;
   color: var(--foreground-muted);
 }
 
-.lantern-emphasis {
+.aun-emphasis {
   font-style: italic;
 }
-.lantern-strong {
+.aun-strong {
   font-weight: 600;
 }
-.lantern-strikethrough,
-.lantern-task-done {
+.aun-strikethrough,
+.aun-task-done {
   text-decoration: line-through;
 }
-.lantern-task-done {
+.aun-task-done {
   color: var(--foreground-muted);
 }
-.lantern-subscript {
+.aun-subscript {
   vertical-align: sub;
   font-size: 0.75em;
 }
-.lantern-superscript {
+.aun-superscript {
   vertical-align: super;
   font-size: 0.75em;
 }
 
-.lantern-inline-code {
+.aun-inline-code {
   font-family: var(--font-code);
   font-size: 85%;
   padding: 0.2em 0.4em;
@@ -195,41 +195,41 @@
   background: var(--background-inset);
 }
 
-.lantern-link {
+.aun-link {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
 
-.lantern-footnote-reference {
+.aun-footnote-reference {
   vertical-align: super;
   font-size: 0.75em;
   color: var(--accent);
 }
-.lantern-footnote-definition {
+.aun-footnote-definition {
   font-size: 0.875em;
   color: var(--foreground-muted);
 }
-.lantern-footnote-label {
+.aun-footnote-label {
   color: var(--accent);
 }
 
-.lantern-list-mark {
+.aun-list-mark {
   color: var(--foreground-muted);
 }
-.lantern-bullet {
+.aun-bullet {
   display: inline-block;
   width: 1ch;
   text-align: center;
 }
 
-.lantern-task-checkbox {
+.aun-task-checkbox {
   margin: 0 0.35em 0.2em 0;
   vertical-align: middle;
 }
 
-.lantern-rule {
+.aun-rule {
   display: inline-block;
   width: 100%;
   height: 0.25em;
@@ -238,39 +238,39 @@
   border-radius: 2px;
 }
 
-.cm-editor .cm-line.lantern-quote {
+.cm-editor .cm-line.aun-quote {
   color: var(--foreground-muted);
   box-shadow: inset 0.25em 0 0 var(--border);
   margin-left: 32px;
   padding-left: 1em;
 }
 
-.cm-editor .cm-line.lantern-alert {
+.cm-editor .cm-line.aun-alert {
   --alert: var(--accent);
   box-shadow: inset 0.25em 0 0 var(--alert);
   margin-left: 32px;
   padding-left: 1em;
 }
-.cm-editor .cm-line.lantern-alert-tip {
+.cm-editor .cm-line.aun-alert-tip {
   --alert: var(--success);
 }
-.cm-editor .cm-line.lantern-alert-important {
+.cm-editor .cm-line.aun-alert-important {
   --alert: var(--done);
 }
-.cm-editor .cm-line.lantern-alert-warning {
+.cm-editor .cm-line.aun-alert-warning {
   --alert: var(--attention);
 }
-.cm-editor .cm-line.lantern-alert-caution {
+.cm-editor .cm-line.aun-alert-caution {
   --alert: var(--danger);
 }
-.lantern-alert-title,
-.lantern-alert-label {
+.aun-alert-title,
+.aun-alert-label {
   color: var(--alert);
   font-weight: 600;
 }
 
-.cm-editor .cm-line.lantern-code,
-.cm-editor .cm-line.lantern-table-source {
+.cm-editor .cm-line.aun-code,
+.cm-editor .cm-line.aun-table-source {
   font-family: var(--font-code);
   font-size: 85%;
   line-height: 1.45;
@@ -278,99 +278,99 @@
   margin: 0 32px;
   padding: 0 16px;
 }
-.cm-line.lantern-code-first {
+.cm-line.aun-code-first {
   border-radius: 6px 6px 0 0;
 }
-.cm-line.lantern-code-last {
+.cm-line.aun-code-last {
   border-radius: 0 0 6px 6px;
 }
-.cm-line.lantern-code-first.lantern-code-last {
+.cm-line.aun-code-first.aun-code-last {
   border-radius: 6px;
 }
-.lantern-code-fence,
-.lantern-code-information {
+.aun-code-fence,
+.aun-code-information {
   color: var(--foreground-muted);
 }
 
-.lantern-table {
+.aun-table {
   padding: 4px 32px;
   overflow: auto;
   cursor: text;
 }
-.lantern-table table {
+.aun-table table {
   border-collapse: collapse;
 }
-.lantern-table th,
-.lantern-table td {
+.aun-table th,
+.aun-table td {
   padding: 6px 13px;
   border: 1px solid var(--border);
 }
-.lantern-table th {
+.aun-table th {
   font-weight: 600;
 }
-.lantern-table tbody tr:nth-child(2n) {
+.aun-table tbody tr:nth-child(2n) {
   background: var(--background-muted);
 }
-.lantern-table code {
+.aun-table code {
   font-family: var(--font-code);
   font-size: 85%;
   padding: 0.2em 0.4em;
   border-radius: 6px;
   background: var(--background-inset);
 }
-.lantern-table a {
+.aun-table a {
   color: var(--accent);
 }
 
-.lantern-image img {
+.aun-image img {
   max-width: 100%;
   vertical-align: middle;
 }
-.lantern-image-blocked {
+.aun-image-blocked {
   color: var(--foreground-muted);
   font-style: italic;
 }
 
-.lantern-rendered-block {
+.aun-rendered-block {
   padding: 8px 32px;
   overflow: auto;
   cursor: text;
 }
-.lantern-rendered-block[data-state='rendering']::before {
+.aun-rendered-block[data-state='rendering']::before {
   content: 'Rendering…';
   color: var(--foreground-muted);
   font-size: 14px;
 }
-.lantern-rendered-block .lantern-rendered-content {
+.aun-rendered-block .aun-rendered-content {
   display: flex;
   justify-content: center;
 }
-.lantern-rendered-content svg {
+.aun-rendered-content svg {
   max-width: 100%;
   height: auto;
 }
-.lantern-rendered-inline {
+.aun-rendered-inline {
   cursor: text;
 }
 
-.lantern-render-failure {
+.aun-render-failure {
   border: 1px solid var(--danger);
   border-radius: 6px;
   background: var(--danger-muted);
   padding: 8px 12px;
   font-size: 14px;
 }
-.lantern-render-failure-message {
+.aun-render-failure-message {
   margin: 4px 0 0;
   font-family: var(--font-code);
   font-size: 12px;
   white-space: pre-wrap;
 }
-span.lantern-render-failure-message {
+span.aun-render-failure-message {
   margin-left: 0.5em;
 }
 
-.lantern-render-notice {
+.aun-render-notice {
   margin-bottom: 8px;
   padding: 4px 12px;
   border-radius: 6px;
@@ -398,12 +398,12 @@ span.lantern-render-failure-message {
   background-color: var(--danger-muted);
 }
 .cm-specialChar,
-.lantern-line-ending {
+.aun-line-ending {
   color: var(--foreground-muted);
   font-family: var(--font-code);
   font-size: 0.8em;
 }
-.lantern-line-ending {
+.aun-line-ending {
   opacity: 0.7;
   user-select: none;
 }

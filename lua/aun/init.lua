@@ -1,29 +1,29 @@
----Opens buffers in lantern and keeps each one in step with its page.
+---Opens buffers in aun and keeps each one in step with its page.
 local M = {}
 
-local Session = require("lantern.session")
+local Session = require("aun.session")
 
----@class lantern.Options
----@field binary string Name or path of the lantern binary.
----@field open_browser boolean Whether lantern opens the browser itself. Off by default over SSH, where the browser is on another machine.
+---@class aun.Options
+---@field binary string Name or path of the aun binary.
+---@field open_browser boolean Whether aun opens the browser itself. Off by default over SSH, where the browser is on another machine.
 ---@field configuration string|nil Path of a configuration file, instead of the default one.
----@field arguments string[] Further arguments for "lantern open", such as { "--port", "8400" }.
+---@field arguments string[] Further arguments for "aun open", such as { "--port", "8400" }.
 local options = {
-  binary = "lantern",
+  binary = "aun",
   open_browser = vim.env.SSH_CONNECTION == nil,
   configuration = nil,
   arguments = {},
 }
 
----@type table<integer, lantern.Session>
+---@type table<integer, aun.Session>
 local sessions = {}
 
----@param overrides lantern.Options|nil
+---@param overrides aun.Options|nil
 function M.setup(overrides)
   options = vim.tbl_deep_extend("force", options, overrides or {})
 end
 
----@return lantern.Options
+---@return aun.Options
 function M.options()
   return options
 end
@@ -37,7 +37,7 @@ local function resolve(buffer)
   return buffer
 end
 
----Opens the buffer in lantern. A buffer that is open already gets its page shown again.
+---Opens the buffer in aun. A buffer that is open already gets its page shown again.
 ---@param buffer integer|nil Defaults to the current buffer.
 function M.open(buffer)
   buffer = resolve(buffer)
@@ -47,7 +47,7 @@ function M.open(buffer)
     return
   end
   if vim.api.nvim_buf_get_name(buffer) == "" then
-    vim.notify("lantern: the buffer has no file name yet; write it first", vim.log.levels.ERROR)
+    vim.notify("aun: the buffer has no file name yet; write it first", vim.log.levels.ERROR)
     return
   end
   sessions[buffer] = Session.start(buffer, options, function()

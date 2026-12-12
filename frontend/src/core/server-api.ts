@@ -1,4 +1,4 @@
-/** A failed request to lantern's own server. */
+/** A failed request to aun's own server. */
 export class ServerError extends Error {
   readonly status: number;
 
@@ -9,7 +9,7 @@ export class ServerError extends Error {
   }
 }
 
-/** Typed access to the endpoints of lantern's own server. */
+/** Typed access to the endpoints of aun's own server. */
 export interface ServerApi {
   get<Result>(path: string): Promise<Result>;
   post<Result>(path: string, body: unknown): Promise<Result>;

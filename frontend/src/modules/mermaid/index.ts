@@ -29,7 +29,7 @@ function create(library: MermaidLibrary): Renderer {
   let previous: Promise<unknown> = Promise.resolve();
 
   const draw = async (request: RenderRequest): Promise<string> => {
-    const identifier = `lantern-mermaid-${renderCount++}`;
+    const identifier = `aun-mermaid-${renderCount++}`;
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',

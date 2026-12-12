@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, repositoryRoot, show, test } from '../support/lantern';
+import { expect, repositoryRoot, show, test } from '../support/aun';
 
 interface Budget {
   readonly documentShownMilliseconds: number;
@@ -35,7 +35,7 @@ test('shows a plain Markdown file within the time budget and without optional ch
   await show(page, document);
 
   const shownAfter = await page.evaluate(
-    () => performance.getEntriesByName('lantern-document-shown')[0]?.startTime ?? Infinity,
+    () => performance.getEntriesByName('aun-document-shown')[0]?.startTime ?? Infinity,
   );
   expect(shownAfter).toBeLessThan(budget.documentShownMilliseconds);
   // The document is on screen before any module's own code is asked for.

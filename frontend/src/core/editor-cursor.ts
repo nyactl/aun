@@ -7,7 +7,7 @@ import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
 
 const setEditorCursorLine = StateEffect.define<number | null>();
 
-const editorCursorLine = Decoration.line({ class: 'lantern-editor-cursor-line' });
+const editorCursorLine = Decoration.line({ class: 'aun-editor-cursor-line' });
 
 const editorCursorField = StateField.define<DecorationSet>({
   create: () => Decoration.none,

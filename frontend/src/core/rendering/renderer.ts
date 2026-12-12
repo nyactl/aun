@@ -33,7 +33,7 @@ export interface Renderer {
  * a CDN copy, and two versions side by side.
  */
 export interface RendererImplementation<Library = unknown> {
-  /** Loads the copy of the library that ships with lantern. */
+  /** Loads the copy of the library that ships with aun. */
   loadBundled(): Promise<Library>;
   /** Wraps a loaded library, whichever copy it is, as a renderer. */
   create(library: Library): Renderer | Promise<Renderer>;

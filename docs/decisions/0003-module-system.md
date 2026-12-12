@@ -4,7 +4,7 @@ Date: 2026-12-17. Status: accepted.
 
 ## Context
 
-Lantern's features have very different weights: showing whitespace costs a few hundred bytes, PlantUML several megabytes. Different users want different subsets, and a file without diagrams should not pay for diagram renderers.
+Aun's features have very different weights: showing whitespace costs a few hundred bytes, PlantUML several megabytes. Different users want different subsets, and a file without diagrams should not pay for diagram renderers.
 
 ## Decision
 
@@ -28,7 +28,7 @@ Commands are declared in manifests with a title and a keyboard shortcut, so the 
 ## Consequences
 
 - The first script contains the core and the manifests only. A performance budget on its size and on what a plain Markdown file loads is checked by tests.
-- `lantern check` uses the same registry and render service in a headless page, so it renders with exactly the code the page uses.
+- `aun check` uses the same registry and render service in a headless page, so it renders with exactly the code the page uses.
 - A feature that needs something from another feature has to get it through the core's context. That is a constraint on purpose; it keeps modules removable.
 
 ## Alternatives

@@ -44,7 +44,7 @@ const characterChecks: ModuleFactory = (context) => {
   const countItem = context.shell.addStatusItem('right', 61).element;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'lantern-status-button lantern-character-findings';
+  button.className = 'aun-status-button aun-character-findings';
   button.dataset.role = 'character-findings';
   countItem.append(button);
 
@@ -68,7 +68,7 @@ const characterChecks: ModuleFactory = (context) => {
     const file = describeFile(view.state.doc.toString());
     fileItem.textContent = file.label;
     fileItem.title = file.warning ?? '';
-    fileItem.classList.toggle('lantern-status-warning', file.warning !== null);
+    fileItem.classList.toggle('aun-status-warning', file.warning !== null);
     button.hidden = findings.length === 0;
     button.textContent = `${findings.length} suspicious ${findings.length === 1 ? 'character' : 'characters'}`;
     button.title = 'Go to the next one';
@@ -79,7 +79,7 @@ const characterChecks: ModuleFactory = (context) => {
     return Decoration.set(
       findings.map((finding) =>
         Decoration.mark({
-          class: 'lantern-suspicious-character',
+          class: 'aun-suspicious-character',
           attributes: { title: finding.description },
         }).range(finding.from, finding.to),
       ),

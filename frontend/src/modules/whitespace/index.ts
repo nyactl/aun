@@ -19,7 +19,7 @@ class LineEndingWidget extends WidgetType {
 
   override toDOM(): HTMLElement {
     const mark = document.createElement('span');
-    mark.className = 'lantern-line-ending';
+    mark.className = 'aun-line-ending';
     mark.textContent = '␊';
     mark.title = 'Line feed';
     return mark;
@@ -70,7 +70,7 @@ const whitespaceDisplay: Extension = [
   highlightTrailingWhitespace(),
   highlightSpecialChars(),
   lineEndingMarks,
-  EditorView.editorAttributes.of({ class: 'lantern-whitespace-visible' }),
+  EditorView.editorAttributes.of({ class: 'aun-whitespace-visible' }),
 ];
 
 const whitespace: ModuleFactory = (context) => {
@@ -78,7 +78,7 @@ const whitespace: ModuleFactory = (context) => {
   const item = context.shell.addStatusItem('right', 90).element;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'lantern-status-button';
+  button.className = 'aun-status-button';
   button.textContent = '¶';
   button.title = 'Toggle whitespace display';
   item.append(button);

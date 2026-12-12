@@ -22,7 +22,7 @@ Up to three parties change the same text: the page, an attached Neovim buffer, a
 - The plugin reports every buffer change as a hunk with the buffer's change tick. The server mirrors the buffer.
 - A page edit is not applied by the server. It is sent to the plugin as `applyPatch` with the tick it was computed against. The plugin applies it with `nvim_buf_set_lines` only if the tick still matches, so the change lands in Neovim's undo history like any other edit. If the user typed in between, the plugin rejects the patch, and the server merges again against the newer buffer.
 - Undo and redo requested in the page are forwarded to Neovim, whose history is the only one that knows every change. Saving is Neovim's `:write`.
-- The plugin talks to its `lantern open --editor` process over standard input and output with one JSON message per line. The process ends when Neovim closes the pipe.
+- The plugin talks to its `aun open --editor` process over standard input and output with one JSON message per line. The process ends when Neovim closes the pipe.
 
 **Without an editor**, the server writes the file itself, atomically, and watches its directory. An outside change to a clean document is loaded; one that meets unsaved edits is merged, and a conflict there is shown as a banner with "overwrite" and "load from disk".
 
@@ -58,4 +58,4 @@ sequenceDiagram
 
 - **Operational transformation or CRDTs**: merge character by character without conflicts, but they merge overlapping edits silently, which is what the requirement forbids, and they need Neovim to speak the same algorithm.
 - **Last writer wins with a change tick check and a retry in the page** (as markbridge.nvim does for single blocks): simple, but a rejected edit has to be found again in the new text by content, which fails for repeated lines.
-- **Lantern connects to Neovim's RPC socket** instead of the plugin starting a child process: no pipe protocol of our own, but lantern would need a msgpack client and the plugin could not own the process lifetime.
+- **Aun connects to Neovim's RPC socket** instead of the plugin starting a child process: no pipe protocol of our own, but aun would need a msgpack client and the plugin could not own the process lifetime.

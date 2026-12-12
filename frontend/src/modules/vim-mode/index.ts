@@ -9,14 +9,14 @@ const vimMode: ModuleFactory = (context) => {
   });
   // Undo and redo go the page's way, which is the attached editor's
   // history when there is one.
-  Vim.defineAction('lanternUndo', () => {
+  Vim.defineAction('aunUndo', () => {
     void context.commands.run('document.undo');
   });
-  Vim.defineAction('lanternRedo', () => {
+  Vim.defineAction('aunRedo', () => {
     void context.commands.run('document.redo');
   });
-  Vim.mapCommand('u', 'action', 'lanternUndo', {}, { context: 'normal' });
-  Vim.mapCommand('<C-r>', 'action', 'lanternRedo', {}, { context: 'normal' });
+  Vim.mapCommand('u', 'action', 'aunUndo', {}, { context: 'normal' });
+  Vim.mapCommand('<C-r>', 'action', 'aunRedo', {}, { context: 'normal' });
   // The bindings have to see keys before the editor's own key map does.
   const bindings = Prec.highest(vim({ status: true }));
   let remove: (() => void) | null = null;

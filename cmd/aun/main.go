@@ -1,11 +1,11 @@
-// Command lantern shows a text file rendered in the browser and saves the
+// Command aun shows a text file rendered in the browser and saves the
 // edits made there back to the file.
 package main
 
 import (
 	"os"
 
-	"github.com/nyactl/lantern/internal/cli"
+	"github.com/nyactl/aun/internal/cli"
 )
 
 func main() {

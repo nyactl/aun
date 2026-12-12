@@ -38,26 +38,26 @@ function showOutcome(element: HTMLElement, outcome: RenderOutcome, renderable: R
   element.dataset.state = outcome.kind;
   if (outcome.notice !== null) {
     const notice = document.createElement(renderable.inline ? 'span' : 'div');
-    notice.className = 'lantern-render-notice';
+    notice.className = 'aun-render-notice';
     notice.textContent = outcome.notice;
     element.append(notice);
   }
   if (outcome.kind === 'rendered') {
     const content = document.createElement(renderable.inline ? 'span' : 'div');
-    content.className = 'lantern-rendered-content';
+    content.className = 'aun-rendered-content';
     content.innerHTML = outcome.markup;
     element.append(content);
     return;
   }
   const failure = document.createElement(renderable.inline ? 'span' : 'div');
-  failure.className = 'lantern-render-failure';
+  failure.className = 'aun-render-failure';
   const title = document.createElement('strong');
   title.textContent =
     outcome.line === null
       ? `${renderable.language} error`
       : `${renderable.language} error in line ${outcome.line} of the block (line ${renderable.sourceLine + outcome.line - 1} of the file)`;
   const message = document.createElement(renderable.inline ? 'span' : 'pre');
-  message.className = 'lantern-render-failure-message';
+  message.className = 'aun-render-failure-message';
   message.textContent = outcome.message;
   failure.append(title, message);
   element.append(failure);
@@ -89,7 +89,7 @@ export class RenderedWidget extends WidgetType {
 
   override toDOM(view: EditorView): HTMLElement {
     const element = document.createElement(this.elementName);
-    element.className = `lantern-rendered lantern-rendered-${this.renderable.inline ? 'inline' : 'block'}`;
+    element.className = `aun-rendered aun-rendered-${this.renderable.inline ? 'inline' : 'block'}`;
     element.dataset.language = this.renderable.language;
     element.dataset.state = 'rendering';
     revealSourceOnClick(element, view);
@@ -160,7 +160,7 @@ export class TableWidget extends WidgetType {
 
   override toDOM(view: EditorView): HTMLElement {
     const wrapper = document.createElement('div');
-    wrapper.className = 'lantern-table';
+    wrapper.className = 'aun-table';
     wrapper.append(renderTable(this.source));
     revealSourceOnClick(wrapper, view);
     return wrapper;
@@ -185,9 +185,9 @@ export class ImageWidget extends WidgetType {
 
   override toDOM(view: EditorView): HTMLElement {
     const wrapper = document.createElement('span');
-    wrapper.className = 'lantern-image';
+    wrapper.className = 'aun-image';
     if (this.address === null) {
-      wrapper.classList.add('lantern-image-blocked');
+      wrapper.classList.add('aun-image-blocked');
       wrapper.textContent = `${this.alternative || 'image'} (remote images are switched off)`;
     } else {
       const image = document.createElement('img');
@@ -240,7 +240,7 @@ export class CheckboxWidget extends WidgetType {
   override toDOM(): HTMLElement {
     const box = document.createElement('input');
     box.type = 'checkbox';
-    box.className = 'lantern-task-checkbox';
+    box.className = 'aun-task-checkbox';
     box.checked = this.checked;
     return box;
   }

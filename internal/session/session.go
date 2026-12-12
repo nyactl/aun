@@ -14,11 +14,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nyactl/lantern/internal/configuration"
-	"github.com/nyactl/lantern/internal/document"
-	"github.com/nyactl/lantern/internal/merge"
-	"github.com/nyactl/lantern/internal/protocol"
-	"github.com/nyactl/lantern/internal/textlines"
+	"github.com/nyactl/aun/internal/configuration"
+	"github.com/nyactl/aun/internal/document"
+	"github.com/nyactl/aun/internal/merge"
+	"github.com/nyactl/aun/internal/protocol"
+	"github.com/nyactl/aun/internal/textlines"
 )
 
 // Recipient is a browser page. Deliver must not block.

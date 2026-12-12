@@ -1,4 +1,4 @@
----One buffer attached to one "lantern open --editor" process.
+---One buffer attached to one "aun open --editor" process.
 ---
 ---The buffer is the shared text. Every change of it is reported to the
 ---process; changes made in the page come back as patches and are applied
@@ -7,10 +7,10 @@
 
 local protocol_version = 1
 
----@class lantern.Session
+---@class aun.Session
 ---@field buffer integer
 ---@field address string|nil The page's address, once the process has reported it.
----@field private options lantern.Options
+---@field private options aun.Options
 ---@field private process vim.SystemObj
 ---@field private stopped boolean
 ---@field private applying integer|nil Identifier of the patch being applied right now.
@@ -26,14 +26,14 @@ Session.__index = Session
 ---@param level integer
 local function notify(message, level)
   vim.schedule(function()
-    vim.notify("lantern: " .. message, level)
+    vim.notify("aun: " .. message, level)
   end)
 end
 
 ---@param buffer integer
----@param options lantern.Options
+---@param options aun.Options
 ---@param on_stop fun() Called once when the session has ended.
----@return lantern.Session
+---@return aun.Session
 function Session.start(buffer, options, on_stop)
   local self = setmetatable({
     buffer = buffer,
@@ -161,11 +161,11 @@ function Session:watch()
     end,
   })
 
-  -- A clean buffer follows the file when lantern reports a change on disk.
+  -- A clean buffer follows the file when aun reports a change on disk.
   self.previous_autoread = vim.bo[buffer].autoread
   vim.bo[buffer].autoread = true
 
-  self.group = vim.api.nvim_create_augroup("lantern_buffer_" .. buffer, { clear = true })
+  self.group = vim.api.nvim_create_augroup("aun_buffer_" .. buffer, { clear = true })
   local function on(events, callback, pattern)
     vim.api.nvim_create_autocmd(events, {
       group = self.group,
@@ -209,7 +209,7 @@ function Session:receive(line)
   end
   local decoded, message = pcall(vim.json.decode, line)
   if not decoded or type(message) ~= "table" then
-    notify("unreadable message from the lantern process", vim.log.levels.WARN)
+    notify("unreadable message from the aun process", vim.log.levels.WARN)
     return
   end
   local handler = self["on_" .. tostring(message.type)]

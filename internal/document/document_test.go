@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nyactl/lantern/internal/protocol"
+	"github.com/nyactl/aun/internal/protocol"
 )
 
 func TestKind(t *testing.T) {

@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nyactl/lantern/internal/document"
-	"github.com/nyactl/lantern/internal/protocol"
+	"github.com/nyactl/aun/internal/document"
+	"github.com/nyactl/aun/internal/protocol"
 )
 
 // Finding is one block that did not render.
@@ -47,7 +47,7 @@ const (
 // waitUntilReady resolves once the page's script has run and its renderers
 // are set up; the script announces that with a promise.
 const waitUntilReady = `new Promise((resolve) => {
-  const look = () => (window.lanternCheckReady ? resolve(window.lanternCheckReady) : setTimeout(look, 20));
+  const look = () => (window.aunCheckReady ? resolve(window.aunCheckReady) : setTimeout(look, 20));
   look();
 })`
 
@@ -122,7 +122,7 @@ func Run(ctx context.Context, chromePath, address string, files []string, output
 		}
 		var result report
 		fileContext, cancel := context.WithTimeout(ctx, fileTimeout)
-		err = started.evaluate(fileContext, "window.lanternCheck("+string(encoded)+")", &result)
+		err = started.evaluate(fileContext, "window.aunCheck("+string(encoded)+")", &result)
 		cancel()
 		if errors.Is(err, context.DeadlineExceeded) {
 			return summary, fmt.Errorf("%s: rendering took longer than %s", path, fileTimeout)

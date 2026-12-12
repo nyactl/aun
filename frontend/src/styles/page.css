@@ -75,19 +75,19 @@ body {
   height: 100%;
 }
 
-.lantern-body {
+.aun-body {
   display: flex;
   flex: 1;
   min-height: 0;
 }
 
-.lantern-editor {
+.aun-editor {
   flex: 1;
   min-width: 0;
   display: flex;
 }
 
-.lantern-sidebar {
+.aun-sidebar {
   width: 280px;
   flex: none;
   overflow: auto;
@@ -96,8 +96,8 @@ body {
   font-size: 14px;
 }
 
-.lantern-sidebar-title,
-.lantern-overlay-title {
+.aun-sidebar-title,
+.aun-overlay-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -106,11 +106,11 @@ body {
   border-bottom: 1px solid var(--border-muted);
 }
 
-.lantern-sidebar-content {
+.aun-sidebar-content {
   padding: 8px 12px;
 }
 
-.lantern-status {
+.aun-status {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -122,18 +122,18 @@ body {
   line-height: 20px;
 }
 
-.lantern-status-group {
+.aun-status-group {
   display: flex;
   gap: 12px;
   align-items: center;
   min-width: 0;
 }
 
-.lantern-status-item:empty {
+.aun-status-item:empty {
   display: none;
 }
 
-.lantern-status-name {
+.aun-status-name {
   color: var(--foreground);
   font-weight: 600;
 }
@@ -147,8 +147,8 @@ body {
   color: var(--danger);
 }
 
-.lantern-status-button,
-.lantern-icon-button {
+.aun-status-button,
+.aun-icon-button {
   border: 0;
   background: none;
   color: inherit;
@@ -158,17 +158,17 @@ body {
   border-radius: 4px;
 }
 
-.lantern-status-button:hover,
-.lantern-icon-button:hover {
+.aun-status-button:hover,
+.aun-icon-button:hover {
   background: var(--background-inset);
   color: var(--foreground);
 }
 
-.lantern-status-button[aria-pressed='true'] {
+.aun-status-button[aria-pressed='true'] {
   color: var(--accent);
 }
 
-.lantern-button {
+.aun-button {
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--background-muted);
@@ -179,11 +179,11 @@ body {
   cursor: pointer;
 }
 
-.lantern-button:hover {
+.aun-button:hover {
   background: var(--background-inset);
 }
 
-.lantern-banner {
+.aun-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -194,11 +194,11 @@ body {
   font-size: 14px;
 }
 
-.lantern-banner-message {
+.aun-banner-message {
   flex: 1;
 }
 
-.lantern-notifications {
+.aun-notifications {
   position: fixed;
   right: 16px;
   bottom: 40px;
@@ -209,7 +209,7 @@ body {
   z-index: 30;
 }
 
-.lantern-notification {
+.aun-notification {
   padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -218,16 +218,16 @@ body {
   font-size: 14px;
 }
 
-.lantern-notification-warning {
+.aun-notification-warning {
   background: var(--attention-muted);
 }
 
-.lantern-notification-error {
+.aun-notification-error {
   background: var(--danger-muted);
   border-color: var(--danger);
 }
 
-.lantern-overlay {
+.aun-overlay {
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -237,7 +237,7 @@ body {
   background: #00000066;
 }
 
-.lantern-overlay-box {
+.aun-overlay-box {
   display: flex;
   flex-direction: column;
   background: var(--background);
@@ -247,19 +247,19 @@ body {
   overflow: hidden;
 }
 
-.lantern-overlay-dialog {
+.aun-overlay-dialog {
   margin-top: 80px;
   width: min(640px, calc(100vw - 32px));
   max-height: calc(100vh - 160px);
 }
 
-.lantern-overlay-full {
+.aun-overlay-full {
   margin: 16px;
   width: calc(100vw - 32px);
   height: calc(100vh - 32px);
 }
 
-.lantern-overlay-content {
+.aun-overlay-content {
   flex: 1;
   min-height: 0;
   overflow: auto;

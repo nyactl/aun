@@ -1,26 +1,26 @@
-import { expect, show, test } from '../support/lantern';
+import { expect, show, test } from '../support/aun';
 
 const sample = '# Title\n\nSome *emphasis* and a [link](https://example.com).\n\n- one\n- two\n';
 
 test('shows a Markdown file rendered and hides the markup', async ({ page, workspace }) => {
   const document = await workspace.open('note.md', sample);
   await show(page, document);
-  await page.locator('.lantern-status').click();
+  await page.locator('.aun-status').click();
 
-  const heading = page.locator('.cm-line.lantern-heading-1');
+  const heading = page.locator('.cm-line.aun-heading-1');
   await expect(heading).toHaveText('Title');
-  await expect(page.locator('.lantern-emphasis')).toHaveText('emphasis');
-  await expect(page.locator('.lantern-link')).toHaveText('link');
-  await expect(page.locator('.lantern-bullet')).toHaveCount(2);
+  await expect(page.locator('.aun-emphasis')).toHaveText('emphasis');
+  await expect(page.locator('.aun-link')).toHaveText('link');
+  await expect(page.locator('.aun-bullet')).toHaveCount(2);
   await expect(page.locator('[data-role="document-state"]')).toHaveText('saved');
-  await expect(page).toHaveTitle('note.md · lantern');
+  await expect(page).toHaveTitle('note.md · aun');
 });
 
 test('reveals the source of the line the cursor is on', async ({ page, workspace }) => {
   const document = await workspace.open('note.md', sample);
   await show(page, document);
-  await page.locator('.cm-line.lantern-heading-1').click();
-  await expect(page.locator('.cm-line.lantern-heading-1')).toHaveText('# Title');
+  await page.locator('.cm-line.aun-heading-1').click();
+  await expect(page.locator('.cm-line.aun-heading-1')).toHaveText('# Title');
 });
 
 test('saves an edit and leaves every other byte of the file alone', async ({ page, workspace }) => {
@@ -79,7 +79,7 @@ test('merges an outside change with unsaved edits and reports a real conflict', 
   await expect(page.locator('.cm-line', { hasText: 'alpha mine' })).toBeVisible();
 
   await document.write('alpha theirs\nbeta\ngamma theirs\n');
-  const banner = page.locator('.lantern-banner');
+  const banner = page.locator('.aun-banner');
   await expect(banner).toContainText('changed on disk');
   await expect(page.locator('.cm-line', { hasText: 'alpha mine' })).toBeVisible();
   await banner.getByRole('button', { name: 'Overwrite the file' }).click();
@@ -92,7 +92,7 @@ test('opens other text files with line numbers and syntax colours', async ({ pag
   await show(page, document);
   await expect(page.locator('.cm-lineNumbers')).toBeVisible();
   await expect(page.locator('.tok-keyword').first()).toHaveText('package');
-  await expect(page.locator('.lantern-heading')).toHaveCount(0);
+  await expect(page.locator('.aun-heading')).toHaveCount(0);
 });
 
 test('shows whitespace and line endings on demand', async ({ page, workspace }) => {
@@ -104,7 +104,7 @@ test('shows whitespace and line endings on demand', async ({ page, workspace }) 
   await expect(page.locator('.cm-highlightTab')).toHaveCount(1);
   await expect(page.locator('.cm-trailingSpace')).toHaveCount(1);
   await expect(page.locator('.cm-line').first().locator('.cm-specialChar')).toHaveText('␍');
-  await expect(page.locator('.lantern-line-ending')).toHaveCount(2);
+  await expect(page.locator('.aun-line-ending')).toHaveCount(2);
   await page.keyboard.press('Alt+w');
   await expect(page.locator('.cm-highlightSpace')).toHaveCount(0);
 });

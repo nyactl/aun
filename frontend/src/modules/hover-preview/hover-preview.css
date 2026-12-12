@@ -6,14 +6,14 @@
   box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
 }
 
-.lantern-hover-preview {
+.aun-hover-preview {
   max-width: 480px;
   padding: 6px 10px;
   font: 13px/1.5 var(--font-prose);
   overflow-wrap: anywhere;
 }
 
-.lantern-hover-preview-kind {
+.aun-hover-preview-kind {
   margin-right: 8px;
   color: var(--foreground-muted);
   font-size: 12px;

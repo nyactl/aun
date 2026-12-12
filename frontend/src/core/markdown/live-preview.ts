@@ -51,12 +51,12 @@ export function alertKind(firstLine: string): string | null {
 }
 
 const inlineClasses: Readonly<Record<string, string>> = {
-  Emphasis: 'lantern-emphasis',
-  StrongEmphasis: 'lantern-strong',
-  Strikethrough: 'lantern-strikethrough',
-  InlineCode: 'lantern-inline-code',
-  Subscript: 'lantern-subscript',
-  Superscript: 'lantern-superscript',
+  Emphasis: 'aun-emphasis',
+  StrongEmphasis: 'aun-strong',
+  Strikethrough: 'aun-strikethrough',
+  InlineCode: 'aun-inline-code',
+  Subscript: 'aun-subscript',
+  Superscript: 'aun-superscript',
 };
 
 const inlineMarks = new Set([
@@ -199,7 +199,7 @@ class Builder {
       case 'HorizontalRule':
         if (!this.lineTouched(node.from)) {
           this.ranges.push(
-            Decoration.replace({ widget: new SymbolWidget('lantern-rule', '') }).range(
+            Decoration.replace({ widget: new SymbolWidget('aun-rule', '') }).range(
               node.from,
               node.to,
             ),
@@ -219,15 +219,15 @@ class Builder {
         this.bareAddress(node);
         return false;
       case 'FootnoteReference':
-        this.mark(node.from, node.to, 'lantern-footnote-reference', {
+        this.mark(node.from, node.to, 'aun-footnote-reference', {
           'data-footnote': this.slice(node).slice(2, -1),
         });
         return false;
       case 'FootnoteDefinition':
-        this.lineClass(node.from, 'lantern-footnote-definition');
+        this.lineClass(node.from, 'aun-footnote-definition');
         return true;
       case 'FootnoteLabel':
-        this.mark(node.from, node.to, 'lantern-footnote-label');
+        this.mark(node.from, node.to, 'aun-footnote-label');
         return false;
       case 'Escape':
         if (!this.lineTouched(node.from)) {
@@ -241,7 +241,7 @@ class Builder {
 
   private heading(node: SyntaxNodeRef, level: number): void {
     this.eachLine(node.from, node.to, (lineStart) => {
-      this.lineClass(lineStart, `lantern-heading lantern-heading-${level}`);
+      this.lineClass(lineStart, `aun-heading aun-heading-${level}`);
     });
     if (node.name.startsWith('Setext') || this.lineTouched(node.from)) {
       return;
@@ -258,15 +258,15 @@ class Builder {
 
   private codeBlock(node: SyntaxNodeRef): void {
     this.eachLine(node.from, node.to, (lineStart, index) => {
-      this.lineClass(lineStart, index === 0 ? 'lantern-code lantern-code-first' : 'lantern-code');
+      this.lineClass(lineStart, index === 0 ? 'aun-code aun-code-first' : 'aun-code');
     });
-    this.lineClass(node.to, 'lantern-code-last');
+    this.lineClass(node.to, 'aun-code-last');
     const information = node.node.getChild('CodeInfo');
     if (information !== null) {
-      this.mark(information.from, information.to, 'lantern-code-information');
+      this.mark(information.from, information.to, 'aun-code-information');
     }
     for (const mark of node.node.getChildren('CodeMark')) {
-      this.mark(mark.from, mark.to, 'lantern-code-fence');
+      this.mark(mark.from, mark.to, 'aun-code-fence');
     }
   }
 
@@ -276,18 +276,18 @@ class Builder {
     }
     const firstLine = this.state.doc.lineAt(node.from);
     const kind = alertKind(firstLine.text);
-    const className = kind === null ? 'lantern-quote' : `lantern-alert lantern-alert-${kind}`;
+    const className = kind === null ? 'aun-quote' : `aun-alert aun-alert-${kind}`;
     this.eachLine(node.from, node.to, (lineStart, index) => {
       this.lineClass(
         lineStart,
-        index === 0 && kind !== null ? `${className} lantern-alert-title` : className,
+        index === 0 && kind !== null ? `${className} aun-alert-title` : className,
       );
     });
     if (kind !== null && !this.touched(firstLine.from, firstLine.to)) {
       const marker = firstLine.text.indexOf('[');
       this.ranges.push(
         Decoration.replace({
-          widget: new SymbolWidget('lantern-alert-label', alertTitles[kind] ?? kind),
+          widget: new SymbolWidget('aun-alert-label', alertTitles[kind] ?? kind),
         }).range(firstLine.from + marker, firstLine.to),
       );
     }
@@ -296,7 +296,7 @@ class Builder {
   private listMark(node: SyntaxNodeRef): void {
     const item = node.node.parent;
     const ordered = item?.parent?.name === 'OrderedList';
-    this.mark(node.from, node.to, 'lantern-list-mark');
+    this.mark(node.from, node.to, 'aun-list-mark');
     if (ordered || this.lineTouched(node.from)) {
       return;
     }
@@ -305,7 +305,7 @@ class Builder {
       this.hide(node.from, this.afterSpaces(node.to));
     } else {
       this.ranges.push(
-        Decoration.replace({ widget: new SymbolWidget('lantern-bullet', '•') }).range(
+        Decoration.replace({ widget: new SymbolWidget('aun-bullet', '•') }).range(
           node.from,
           node.to,
         ),
@@ -318,7 +318,7 @@ class Builder {
     if (checked) {
       const task = node.node.parent;
       if (task !== null) {
-        this.mark(node.to, task.to, 'lantern-task-done');
+        this.mark(node.to, task.to, 'aun-task-done');
       }
     }
     if (!this.touched(node.from, node.to)) {
@@ -362,11 +362,11 @@ class Builder {
     }
     const widget = new RenderedWidget(renderable, this.dark, this.services);
     if (!renderable.inline) {
-      this.block(node, widget, 'lantern-code');
+      this.block(node, widget, 'aun-code');
       return false;
     }
     if (this.touched(node.from, node.to) || !this.onOneLine(node.from, node.to)) {
-      this.mark(node.from, node.to, 'lantern-inline-code');
+      this.mark(node.from, node.to, 'aun-inline-code');
       this.ranges.push(Decoration.widget({ widget, side: 1 }).range(node.to));
     } else {
       this.ranges.push(Decoration.replace({ widget }).range(node.from, node.to));
@@ -375,7 +375,7 @@ class Builder {
   }
 
   private table(node: SyntaxNodeRef): boolean {
-    this.block(node, new TableWidget(this.slice(node)), 'lantern-table-source');
+    this.block(node, new TableWidget(this.slice(node)), 'aun-table-source');
     return false;
   }
 
@@ -386,7 +386,7 @@ class Builder {
       return;
     }
     const address = node.node.getChild('URL');
-    this.mark(opening.to, closing.from, 'lantern-link', {
+    this.mark(opening.to, closing.from, 'aun-link', {
       'data-address': address === null ? '' : this.slice(address),
     });
     if (!this.touched(node.from, node.to)) {
@@ -420,7 +420,7 @@ class Builder {
       return;
     }
     const address = this.slice(node).replace(/^<|>$/g, '');
-    this.mark(node.from, node.to, 'lantern-link', { 'data-address': address });
+    this.mark(node.from, node.to, 'aun-link', { 'data-address': address });
   }
 }
 

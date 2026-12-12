@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	checker "github.com/nyactl/lantern/internal/check"
-	"github.com/nyactl/lantern/internal/configuration"
-	"github.com/nyactl/lantern/internal/server"
-	"github.com/nyactl/lantern/internal/web"
+	checker "github.com/nyactl/aun/internal/check"
+	"github.com/nyactl/aun/internal/configuration"
+	"github.com/nyactl/aun/internal/server"
+	"github.com/nyactl/aun/internal/web"
 )
 
 func check(ctx context.Context, env environment, arguments []string) error {
@@ -53,7 +53,7 @@ func check(ctx context.Context, env environment, arguments []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(env.errors, "lantern check: %d of %d blocks in %d files failed\n",
+	fmt.Fprintf(env.errors, "aun check: %d of %d blocks in %d files failed\n",
 		len(summary.Findings), summary.Blocks, summary.Files)
 	if len(summary.Findings) > 0 {
 		return errFindings

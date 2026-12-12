@@ -1,4 +1,4 @@
-module github.com/nyactl/lantern
+module github.com/nyactl/aun
 
 go 1.27.5
 

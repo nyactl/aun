@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Page } from '@playwright/test';
-import { editorText, expect, repositoryRoot, show, test } from '../support/lantern';
+import { editorText, expect, repositoryRoot, show, test } from '../support/aun';
 
 const run = promisify(execFile);
 const state = '[data-role="document-state"]';
@@ -37,8 +37,8 @@ const sample = [
 
 async function runCommand(page: Page, title: string): Promise<void> {
   await page.keyboard.press('ControlOrMeta+Shift+p');
-  await page.locator('.lantern-palette-input').fill(title);
-  await expect(page.locator('.lantern-palette-item').first()).toContainText(title);
+  await page.locator('.aun-palette-input').fill(title);
+  await expect(page.locator('.aun-palette-item').first()).toContainText(title);
   await page.keyboard.press('Enter');
 }
 
@@ -48,8 +48,8 @@ test('ticks a task with a click and changes nothing else in the file', async ({
 }) => {
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
-  await page.locator('.lantern-task-checkbox').first().click();
-  await expect(page.locator('.lantern-task-checkbox').first()).toBeChecked();
+  await page.locator('.aun-task-checkbox').first().click();
+  await expect(page.locator('.aun-task-checkbox').first()).toBeChecked();
   await expect(page.locator(state)).toHaveText('saved');
   expect(await document.read()).toBe(sample.replace('- [ ] open task', '- [x] open task'));
 
@@ -63,10 +63,10 @@ test('highlights code blocks and copies their code', async ({ page, workspace, c
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
-  const code = page.locator('.cm-line.lantern-code', { hasText: 'const answer' });
+  const code = page.locator('.cm-line.aun-code', { hasText: 'const answer' });
   await expect(code.locator('.tok-keyword')).toHaveText('const');
-  await page.locator('.lantern-code-copy').click();
-  await expect(page.locator('.lantern-code-copy')).toHaveText('Copied');
+  await page.locator('.aun-code-copy').click();
+  await expect(page.locator('.aun-code-copy')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('const answer = 42;');
 });
 
@@ -74,45 +74,43 @@ test('lists the headings, jumps to them and folds their sections', async ({ page
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
   await page.keyboard.press('Alt+o');
-  const items = page.locator('.lantern-outline-item');
+  const items = page.locator('.aun-outline-item');
   await expect(items).toHaveText([/Guide/, /Tasks/, /Code/]);
 
-  await items.nth(2).locator('.lantern-outline-link').click();
-  await expect(page.locator('.cm-line.lantern-heading-2', { hasText: 'Code' })).toHaveText(
-    '## Code',
-  );
+  await items.nth(2).locator('.aun-outline-link').click();
+  await expect(page.locator('.cm-line.aun-heading-2', { hasText: 'Code' })).toHaveText('## Code');
   await expect(items.nth(2)).toHaveAttribute('aria-current', 'location');
 
-  await items.nth(1).locator('.lantern-outline-fold').click();
+  await items.nth(1).locator('.aun-outline-fold').click();
   await expect(page.locator('.cm-content')).not.toContainText('open task');
   await expect(page.locator('.cm-content')).toContainText('const answer');
   expect(await editorText(page)).toBe(sample);
-  await items.nth(1).locator('.lantern-outline-fold').click();
+  await items.nth(1).locator('.aun-outline-fold').click();
   await expect(page.locator('.cm-content')).toContainText('open task');
 
   await page.keyboard.press('Alt+o');
-  await expect(page.locator('.lantern-outline')).toBeHidden();
+  await expect(page.locator('.aun-outline')).toBeHidden();
 });
 
 test('folds an alert down to its title', async ({ page, workspace }) => {
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
   await expect(page.locator('.cm-content')).toContainText('The body of the note.');
-  await page.locator('.lantern-alert-fold').click();
+  await page.locator('.aun-alert-fold').click();
   await expect(page.locator('.cm-content')).not.toContainText('The body of the note.');
-  await expect(page.locator('.lantern-alert-label')).toHaveText('Note');
-  await page.locator('.lantern-alert-fold').click();
+  await expect(page.locator('.aun-alert-label')).toHaveText('Note');
+  await page.locator('.aun-alert-fold').click();
   await expect(page.locator('.cm-content')).toContainText('The body of the note.');
 });
 
 test('previews links, footnotes and abbreviations on hover', async ({ page, workspace }) => {
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
-  const preview = page.locator('.lantern-hover-preview');
+  const preview = page.locator('.aun-hover-preview');
 
-  await page.locator('.lantern-link', { hasText: 'link' }).hover();
+  await page.locator('.aun-link', { hasText: 'link' }).hover();
   await expect(preview).toContainText('https://example.com/page');
-  await page.locator('.lantern-footnote-reference').hover();
+  await page.locator('.aun-footnote-reference').hover();
   await expect(preview).toContainText('The footnote text.');
   const abbreviation = await page
     .locator('.cm-line', { hasText: 'HTML helps' })
@@ -131,7 +129,7 @@ test('previews links, footnotes and abbreviations on hover', async ({ page, work
       }
       throw new Error('the abbreviation is not on screen');
     });
-  await page.locator('.lantern-status').hover();
+  await page.locator('.aun-status').hover();
   await expect(preview).toHaveCount(0);
   await page.mouse.move(abbreviation.x, abbreviation.y);
   await page.mouse.move(abbreviation.x + 1, abbreviation.y);
@@ -175,13 +173,11 @@ test('flags suspicious characters and shows encoding and line endings', async ({
   await expect(page.locator('[data-role="file-format"]')).toHaveText('UTF-8 · mixed line endings');
   const findings = page.locator('[data-role="character-findings"]');
   await expect(findings).toHaveText('2 suspicious characters');
-  await expect(page.locator('.lantern-suspicious-character')).toHaveCount(2);
+  await expect(page.locator('.aun-suspicious-character')).toHaveCount(2);
   await findings.click();
-  await expect(page.locator('.lantern-notification')).toContainText('Non-breaking space (U+00A0)');
+  await expect(page.locator('.aun-notification')).toContainText('Non-breaking space (U+00A0)');
   await page.keyboard.press('Alt+c');
-  await expect(page.locator('.lantern-notification').last()).toContainText(
-    'Zero-width space (U+200B)',
-  );
+  await expect(page.locator('.aun-notification').last()).toContainText('Zero-width space (U+200B)');
 });
 
 test('counts words and the selection', async ({ page, workspace }) => {
@@ -199,16 +195,16 @@ test('offers every command in the palette and runs the chosen one', async ({ pag
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
   await page.keyboard.press('ControlOrMeta+Shift+p');
-  const items = page.locator('.lantern-palette-item');
+  const items = page.locator('.aun-palette-item');
   await expect(items.filter({ hasText: 'Save' })).toHaveCount(1);
   for (const item of await items.all()) {
     await expect(item.locator('kbd')).not.toBeEmpty();
   }
-  await page.locator('.lantern-palette-input').fill('outline');
+  await page.locator('.aun-palette-input').fill('outline');
   await expect(items).toHaveCount(1);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.lantern-palette')).toHaveCount(0);
-  await expect(page.locator('.lantern-outline-item')).toHaveCount(3);
+  await expect(page.locator('.aun-palette')).toHaveCount(0);
+  await expect(page.locator('.aun-outline-item')).toHaveCount(3);
 });
 
 test('switches reading mode and focus mode', async ({ page, workspace }) => {
@@ -218,16 +214,16 @@ test('switches reading mode and focus mode', async ({ page, workspace }) => {
   const width = async () => (await page.locator('.cm-content').boundingBox())?.width ?? 0;
   const before = await width();
   await page.keyboard.press('Alt+r');
-  await expect(editor).toHaveClass(/lantern-reading-mode/);
+  await expect(editor).toHaveClass(/aun-reading-mode/);
   expect(await width()).toBeLessThan(before);
 
   await page.locator('.cm-line', { hasText: 'The end.' }).click();
   await page.keyboard.press('Alt+f');
   await expect(page.locator('.cm-line', { hasText: 'The end.' })).toHaveCSS('opacity', '1');
-  await expect(page.locator('.cm-line.lantern-heading-1')).toHaveCSS('opacity', '0.3');
+  await expect(page.locator('.cm-line.aun-heading-1')).toHaveCSS('opacity', '0.3');
   await page.keyboard.press('Alt+f');
   await page.keyboard.press('Alt+r');
-  await expect(editor).not.toHaveClass(/lantern-reading-mode|lantern-focus-mode/);
+  await expect(editor).not.toHaveClass(/aun-reading-mode|aun-focus-mode/);
 });
 
 test('edits with Vim key bindings when they are switched on', async ({ page, workspace }) => {
@@ -262,14 +258,14 @@ test('starts modules switched on or leaves them out as the configuration says', 
   });
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
-  await expect(page.locator('.lantern-outline-item')).toHaveCount(3);
+  await expect(page.locator('.aun-outline-item')).toHaveCount(3);
   await expect(page.locator('[data-role="word-count"]')).toHaveCount(0);
   await expect(page.locator('[data-role="file-format"]')).toBeVisible();
   expect(scripts.filter((path) => /word-count|count-/.test(path))).toEqual([]);
 
   await page.keyboard.press('ControlOrMeta+Shift+p');
-  await expect(page.locator('.lantern-palette-item', { hasText: 'outline' })).toHaveCount(1);
-  await expect(page.locator('.lantern-palette-item', { hasText: 'Vim' })).toHaveCount(0);
+  await expect(page.locator('.aun-palette-item', { hasText: 'outline' })).toHaveCount(1);
+  await expect(page.locator('.aun-palette-item', { hasText: 'Vim' })).toHaveCount(0);
 });
 
 test('offers a plain text file only the modules that fit it', async ({ page, workspace }) => {
@@ -277,7 +273,7 @@ test('offers a plain text file only the modules that fit it', async ({ page, wor
   await show(page, document);
   await expect(page.locator('[data-role="word-count"]')).toBeVisible();
   await page.keyboard.press('ControlOrMeta+Shift+p');
-  const items = page.locator('.lantern-palette-item');
+  const items = page.locator('.aun-palette-item');
   await expect(items.filter({ hasText: 'Toggle whitespace display' })).toHaveCount(1);
   await expect(items.filter({ hasText: 'Toggle Vim key bindings' })).toHaveCount(1);
   await expect(items.filter({ hasText: 'outline' })).toHaveCount(0);
@@ -315,33 +311,33 @@ test.describe('diff view', () => {
     await show(page, document);
 
     await page.keyboard.press('Alt+d');
-    const body = page.locator('.lantern-diff-body');
+    const body = page.locator('.aun-diff-body');
     await expect(body.locator('.cm-merge-a .cm-changedLine')).toHaveText('two');
     await expect(body.locator('.cm-merge-b .cm-changedLine')).toHaveText('TWO');
     await expect(body.locator('.cm-collapsedLines').first()).toBeVisible();
-    await expect(page.locator('#lantern-diff-revisions option')).toHaveCount(2);
+    await expect(page.locator('#aun-diff-revisions option')).toHaveCount(2);
 
     await page.locator('[data-role="diff-layout"]').click();
     await expect(body).toHaveAttribute('data-layout', 'unified');
     await expect(body.locator('.cm-deletedChunk')).toContainText('two');
     await expect(body.locator('.cm-changedLine')).toHaveText('TWO');
 
-    await page.locator('.lantern-diff-controls input').fill('HEAD~1');
+    await page.locator('.aun-diff-controls input').fill('HEAD~1');
     await page.keyboard.press('Enter');
     await expect(body.locator('.cm-changedLine')).toHaveCount(9);
 
-    await page.locator('.lantern-diff-controls input').fill('no-such-revision');
+    await page.locator('.aun-diff-controls input').fill('no-such-revision');
     await page.keyboard.press('Enter');
-    await expect(page.locator('.lantern-diff-status')).toContainText('does not exist');
+    await expect(page.locator('.aun-diff-status')).toContainText('does not exist');
     await page.keyboard.press('Escape');
-    await expect(page.locator('.lantern-diff')).toHaveCount(0);
+    await expect(page.locator('.aun-diff')).toHaveCount(0);
   });
 
   test('says so when the file is not in a repository', async ({ page, workspace }) => {
     const document = await workspace.open('note.md', committed);
     await show(page, document);
     await page.keyboard.press('Alt+d');
-    await expect(page.locator('.lantern-diff-status')).toContainText('not in a git repository');
+    await expect(page.locator('.aun-diff-status')).toContainText('not in a git repository');
   });
 });
 
@@ -351,7 +347,7 @@ test.describe('light build', () => {
       'note.md',
       '```mermaid\nflowchart LR\n  A --> B\n```\n\n```plantuml\n@startuml\nA -> B\n@enduml\n```\n',
     );
-    const { stderr } = await run(join(repositoryRoot, 'bin', 'lantern-light'), [
+    const { stderr } = await run(join(repositoryRoot, 'bin', 'aun-light'), [
       'check',
       '--configuration',
       join(workspace.directory, 'none.toml'),

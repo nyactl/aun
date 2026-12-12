@@ -18,14 +18,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nyactl/lantern/internal/configuration"
-	"github.com/nyactl/lantern/internal/renderers"
-	"github.com/nyactl/lantern/internal/session"
+	"github.com/nyactl/aun/internal/configuration"
+	"github.com/nyactl/aun/internal/renderers"
+	"github.com/nyactl/aun/internal/session"
 )
 
 type Options struct {
 	Configuration configuration.Configuration
-	// Session is nil when the server only renders, as for "lantern check".
+	// Session is nil when the server only renders, as for "aun check".
 	Session *session.Session
 	Assets  fs.FS
 	Logger  *slog.Logger
@@ -69,7 +69,7 @@ func (server *Server) addressOf(path string) string {
 	return fmt.Sprintf("http://%s%s?token=%s", server.listener.Addr().String(), path, server.token)
 }
 
-// CheckAddress returns the URL of the page "lantern check" drives.
+// CheckAddress returns the URL of the page "aun check" drives.
 func (server *Server) CheckAddress() string {
 	return server.addressOf("/check.html")
 }
@@ -127,7 +127,7 @@ func (server *Server) localOnly(next http.Handler) http.Handler {
 
 func (server *Server) cookieName() string {
 	_, port, _ := net.SplitHostPort(server.listener.Addr().String())
-	return "lantern-session-" + port
+	return "aun-session-" + port
 }
 
 func (server *Server) tokenMatches(candidate string) bool {

@@ -7,7 +7,7 @@ import { footnotes, mathematics } from './syntax';
 export type CodeLanguageResolver = (information: string) => Language | LanguageDescription | null;
 
 /**
- * The Markdown language of the editor and of `lantern check`: CommonMark,
+ * The Markdown language of the editor and of `aun check`: CommonMark,
  * GFM, footnotes and mathematics.
  */
 export function markdownSupport(codeLanguages: CodeLanguageResolver | null): Extension {

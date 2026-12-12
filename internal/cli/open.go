@@ -9,17 +9,17 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/nyactl/lantern/internal/configuration"
-	"github.com/nyactl/lantern/internal/server"
-	"github.com/nyactl/lantern/internal/session"
-	"github.com/nyactl/lantern/internal/web"
+	"github.com/nyactl/aun/internal/configuration"
+	"github.com/nyactl/aun/internal/server"
+	"github.com/nyactl/aun/internal/session"
+	"github.com/nyactl/aun/internal/web"
 )
 
 func open(ctx context.Context, env environment, arguments []string) error {
 	line := newCommandLine(env, "open", "[options] FILE")
 	editor := line.Bool("editor", false, "speak the editor protocol on standard input and output")
 	noBrowser := line.Bool("no-browser", false, "print the address instead of opening the browser")
-	port := line.Int("port", -1, "port to listen on (default: any free port)")
+	port := line.Int("port", -1, "`port` to listen on instead of the configured one; 0 takes any free port")
 	bindAddress := line.String("bind-address", "", "IP `address` to listen on (default: 127.0.0.1)")
 	positional, err := line.parse(arguments)
 	if err != nil {

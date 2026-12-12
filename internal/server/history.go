@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/nyactl/lantern/internal/history"
+	"github.com/nyactl/aun/internal/history"
 )
 
 const historyTimeout = 10 * time.Second

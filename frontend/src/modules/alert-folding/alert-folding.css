@@ -1,4 +1,4 @@
-.lantern-alert-fold {
+.aun-alert-fold {
   float: right;
   border: 0;
   background: none;
@@ -7,6 +7,6 @@
   cursor: pointer;
 }
 
-.lantern-alert-fold:hover {
+.aun-alert-fold:hover {
   color: var(--foreground);
 }

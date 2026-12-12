@@ -70,7 +70,7 @@ class CopyButton extends WidgetType {
   override toDOM(view: EditorView): HTMLElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'lantern-code-copy';
+    button.className = 'aun-code-copy';
     button.textContent = 'Copy';
     button.title = 'Copy the code';
     button.addEventListener('mousedown', (event) => {

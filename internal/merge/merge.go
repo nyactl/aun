@@ -6,7 +6,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/nyactl/lantern/internal/textlines"
+	"github.com/nyactl/aun/internal/textlines"
 )
 
 // Result holds the merged lines. Where both sides changed the same lines in

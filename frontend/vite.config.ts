@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-const profile = process.env.LANTERN_PROFILE ?? 'full';
+const profile = process.env.AUN_PROFILE ?? 'full';
 
 function path(relative: string): string {
   return fileURLToPath(new URL(relative, import.meta.url));
@@ -10,7 +10,7 @@ function path(relative: string): string {
 export default defineConfig({
   resolve: {
     alias: {
-      'virtual:lantern-profile': path(`./src/profiles/${profile}.ts`),
+      'virtual:aun-profile': path(`./src/profiles/${profile}.ts`),
       '@catalog': path('../internal/catalog'),
     },
   },

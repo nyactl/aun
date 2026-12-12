@@ -4,7 +4,7 @@ Date: 2026-12-17. Status: accepted.
 
 ## Context
 
-Lantern shows a Markdown file rendered and lets the user make small edits. The file is shared with Neovim, git and other tools, so an edit must change exactly what the user changed. Rich text editors keep a document model of their own and write Markdown back through a serializer; that rewrites list markers, table padding, line wrapping and escapes in parts of the file nobody touched.
+Aun shows a Markdown file rendered and lets the user make small edits. The file is shared with Neovim, git and other tools, so an edit must change exactly what the user changed. Rich text editors keep a document model of their own and write Markdown back through a serializer; that rewrites list markers, table padding, line wrapping and escapes in parts of the file nobody touched.
 
 ## Decision
 
@@ -24,5 +24,5 @@ The editor's document is the file's text, character for character. Rendering is 
 ## Alternatives
 
 - **Rich text model with a Markdown serializer** (ProseMirror, Tiptap, Milkdown, Lexical): comfortable editing, but none of them leaves untouched Markdown alone.
-- **Split view, source left and HTML right**: byte-exact, but edits happen away from the rendered text, which is what lantern is meant to avoid.
+- **Split view, source left and HTML right**: byte-exact, but edits happen away from the rendered text, which is what aun is meant to avoid.
 - **Block-wise editing of rendered HTML with a conversion back per block**: keeps other blocks untouched but still normalises the edited one, and needs a converter for every construct.

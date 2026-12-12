@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { expect, lanternBinary, show, test } from '../support/lantern';
+import { expect, aunBinary, show, test } from '../support/aun';
 import { packageArchive, startRegistry, startRenderingServer } from '../support/services';
 
 const run = promisify(execFile);
@@ -72,11 +72,11 @@ function fakeMermaid(version: string): Buffer {
   });
 }
 
-async function lantern(
+async function aun(
   ...parameters: string[]
 ): Promise<{ stdout: string; stderr: string; code: number }> {
   try {
-    return { ...(await run(lanternBinary, parameters)), code: 0 };
+    return { ...(await run(aunBinary, parameters)), code: 0 };
   } catch (error) {
     const failed = error as { stdout: string; stderr: string; code: number };
     return { stdout: failed.stdout, stderr: failed.stderr, code: failed.code };
@@ -96,13 +96,12 @@ test('renders mermaid, PlantUML, Graphviz and mathematics offline', async ({
   );
   await show(page, document);
 
-  const rendered = (language: string) =>
-    page.locator(`.lantern-rendered[data-language="${language}"]`);
+  const rendered = (language: string) => page.locator(`.aun-rendered[data-language="${language}"]`);
   await expect(rendered('mermaid').locator('svg')).toContainText('Start');
   await expect(rendered('plantuml').locator('svg')).toContainText('Alice');
   await expect(rendered('dot').locator('svg')).toContainText('second');
   await expect(rendered('math').locator('.katex')).toHaveCount(2);
-  await expect(page.locator('.lantern-render-failure')).toHaveCount(0);
+  await expect(page.locator('.aun-render-failure')).toHaveCount(0);
 });
 
 test('loads a renderer only when the document needs it', async ({ page, workspace }) => {
@@ -114,15 +113,13 @@ test('loads a renderer only when the document needs it', async ({ page, workspac
   });
   const document = await workspace.open('note.md', '# No diagrams\n\nJust text.\n');
   await show(page, document);
-  await expect(page.locator('.cm-line.lantern-heading-1')).toBeVisible();
+  await expect(page.locator('.cm-line.aun-heading-1')).toBeVisible();
   expect(scripts.filter((path) => /mermaid|plantuml|viz|katex/i.test(path))).toEqual([]);
 
   await page.locator('.cm-line', { hasText: 'Just text.' }).click();
   await page.keyboard.press('End');
   await page.keyboard.type('\n\n```mermaid\nflowchart LR\n  Lazy --> Loaded\n```\n\nafter');
-  await expect(page.locator('.lantern-rendered[data-language="mermaid"] svg')).toContainText(
-    'Lazy',
-  );
+  await expect(page.locator('.aun-rendered[data-language="mermaid"] svg')).toContainText('Lazy');
   expect(scripts.some((path) => /mermaid/i.test(path))).toBe(true);
   expect(scripts.filter((path) => /plantuml|viz|katex/i.test(path))).toEqual([]);
 });
@@ -135,7 +132,7 @@ test('shows the error of a renderer at the block with its message and line', asy
   await show(page, document);
 
   const failure = (language: string) =>
-    page.locator(`.lantern-rendered[data-language="${language}"] .lantern-render-failure`);
+    page.locator(`.aun-rendered[data-language="${language}"] .aun-render-failure`);
   await expect(failure('mermaid')).toContainText('line 2 of the block (line 5 of the file)');
   await expect(failure('mermaid')).toContainText('Parse error');
   await expect(failure('dot')).toContainText('line 3 of the block (line 11 of the file)');
@@ -155,31 +152,31 @@ test('keeps the last picture while a diagram is edited into an error and back', 
     '```mermaid\nflowchart LR\n  One --> Two\n```\n\nend\n',
   );
   await show(page, document);
-  const block = page.locator('.lantern-rendered[data-language="mermaid"]');
+  const block = page.locator('.aun-rendered[data-language="mermaid"]');
   await expect(block.locator('svg')).toContainText('Two');
 
   await block.click();
   await page.locator('.cm-line', { hasText: 'One --> Two' }).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' -->');
-  await expect(block.locator('.lantern-render-failure')).toBeVisible();
+  await expect(block.locator('.aun-render-failure')).toBeVisible();
   await page.keyboard.type(' Three');
   await expect(block.locator('svg')).toContainText('Three');
-  await expect(block.locator('.lantern-render-failure')).toHaveCount(0);
+  await expect(block.locator('.aun-render-failure')).toHaveCount(0);
 });
 
-test('lantern check reports failing blocks with file and line', async ({ workspace }) => {
+test('aun check reports failing blocks with file and line', async ({ workspace }) => {
   const good = await workspace.file('good.md', diagrams);
   const bad = await workspace.file('bad.md', broken);
   const configuration = join(workspace.directory, 'configuration.toml');
   await workspace.configure('');
 
-  const passing = await lantern('check', '--configuration', configuration, good);
+  const passing = await aun('check', '--configuration', configuration, good);
   expect(passing.code).toBe(0);
   expect(passing.stdout).toBe('');
   expect(passing.stderr).toContain('0 of 5 blocks in 1 files failed');
 
-  const failing = await lantern('check', '--configuration', configuration, workspace.directory);
+  const failing = await aun('check', '--configuration', configuration, workspace.directory);
   expect(failing.code).toBe(1);
   const lines = failing.stdout.trim().split('\n');
   expect(lines).toHaveLength(4);
@@ -190,7 +187,7 @@ test('lantern check reports failing blocks with file and line', async ({ workspa
   expect(failing.stderr).toContain('4 of 9 blocks in 2 files failed');
 });
 
-test('lantern update downloads a version that the page then renders with', async ({
+test('aun update downloads a version that the page then renders with', async ({
   page,
   workspace,
 }) => {
@@ -199,11 +196,11 @@ test('lantern update downloads a version that the page then renders with', async
   const resolver = `[resolver]\nregistry_url = "${registry.address}"\ncache_directory = "${join(workspace.directory, 'cache')}"\n`;
   await workspace.configure(resolver);
 
-  const updated = await lantern('update', '--configuration', configuration, 'mermaid', '13.0.0');
+  const updated = await aun('update', '--configuration', configuration, 'mermaid', '13.0.0');
   await registry.close();
   expect(updated.code).toBe(0);
   expect(updated.stdout).toContain('mermaid 13.0.0 is in');
-  const unknown = await lantern('update', '--configuration', configuration, 'nonsense', '1.0.0');
+  const unknown = await aun('update', '--configuration', configuration, 'nonsense', '1.0.0');
   expect(unknown.code).toBe(2);
 
   await workspace.configure(
@@ -211,7 +208,7 @@ test('lantern update downloads a version that the page then renders with', async
   );
   const document = await workspace.open('note.md', '```mermaid\nflowchart LR\n  A --> B\n```\n');
   await show(page, document);
-  await expect(page.locator('.lantern-rendered[data-language="mermaid"] svg')).toHaveText(
+  await expect(page.locator('.aun-rendered[data-language="mermaid"] svg')).toHaveText(
     'mermaid 13.0.0: flowchart LR',
   );
 });
@@ -225,11 +222,9 @@ test('falls back to the bundled renderer when the wanted version is missing', as
   );
   const document = await workspace.open('note.md', '```mermaid\nflowchart LR\n  A --> B\n```\n');
   await show(page, document);
-  const block = page.locator('.lantern-rendered[data-language="mermaid"]');
+  const block = page.locator('.aun-rendered[data-language="mermaid"]');
   await expect(block.locator('svg')).toContainText('A');
-  await expect(block.locator('.lantern-render-notice')).toContainText(
-    'lantern update mermaid 9.9.9',
-  );
+  await expect(block.locator('.aun-render-notice')).toContainText('aun update mermaid 9.9.9');
 });
 
 test('compares the renderer in use with another version side by side', async ({
@@ -248,17 +243,17 @@ test('compares the renderer in use with another version side by side', async ({
   await page.locator('.cm-line', { hasText: 'intro' }).click();
   await page.keyboard.press('Alt+v');
 
-  const current = page.locator('.lantern-comparison-pane[data-side="current"]');
-  const other = page.locator('.lantern-comparison-pane[data-side="other"]');
+  const current = page.locator('.aun-comparison-pane[data-side="current"]');
+  const other = page.locator('.aun-comparison-pane[data-side="other"]');
   await expect(current.locator('svg')).toContainText('Old');
-  await page.locator('.lantern-comparison-form input').fill('10.9.1');
+  await page.locator('.aun-comparison-form input').fill('10.9.1');
   await page.keyboard.press('Enter');
   await expect(other.locator('svg')).toHaveText('mermaid 10.9.1: flowchart LR');
   await expect(other.locator('h3')).toHaveText('cached 10.9.1');
 
-  await page.locator('.lantern-comparison-form input').fill('1.2.3');
+  await page.locator('.aun-comparison-form input').fill('1.2.3');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.lantern-comparison-status')).toContainText(
+  await expect(page.locator('.aun-comparison-status')).toContainText(
     'mermaid 1.2.3 is not available',
   );
   await registry.close();
@@ -274,9 +269,9 @@ test('renders other diagram languages through a rendering server', async ({ page
     '```d2\nleft -> right\n```\n\n```d2\nfine\nbroken\n```\n',
   );
   await show(page, document);
-  const blocks = page.locator('.lantern-rendered[data-language="d2"]');
+  const blocks = page.locator('.aun-rendered[data-language="d2"]');
   await expect(blocks.first().locator('svg')).toHaveText('server drew left -> right');
-  await expect(blocks.nth(1).locator('.lantern-render-failure')).toContainText(
+  await expect(blocks.nth(1).locator('.aun-render-failure')).toContainText(
     'line 2 of the block (line 7 of the file)',
   );
   await server.close();

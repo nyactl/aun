@@ -11,7 +11,7 @@ const test = base.extend<{ start: (content?: string, configuration?: string) => 
     await use(async (content = text, configuration = '') => {
       const neovim = await Neovim.start('note.md', content, configuration);
       started.push(neovim);
-      await page.goto(await neovim.openLantern());
+      await page.goto(await neovim.openAun());
       await expect(page.locator('html')).toHaveAttribute('data-ready', 'modules');
       return neovim;
     });
@@ -99,7 +99,7 @@ test('never overwrites the editor when both sides change the same line', async (
   await page.keyboard.type(' PAGE');
   await neovim.type('2GA EDITOR<Esc>');
 
-  const banner = page.locator('.lantern-banner');
+  const banner = page.locator('.aun-banner');
   await expect(banner).toContainText('overlap');
   expect(await neovim.buffer()).toContain('second line EDITOR');
   expect(await neovim.buffer()).not.toContain('PAGE');
@@ -112,7 +112,7 @@ test('never overwrites the editor when both sides change the same line', async (
 test('shows the editor cursor in the page and moves it from the page', async ({ page, start }) => {
   const neovim = await start();
   await neovim.type('3G');
-  await expect(page.locator('.lantern-editor-cursor-line')).toHaveText('third line');
+  await expect(page.locator('.aun-editor-cursor-line')).toHaveText('third line');
 
   await page.locator('.cm-line', { hasText: 'second line' }).click();
   await expect.poll(() => neovim.evaluate('line(".")')).toBe('2');
@@ -124,12 +124,12 @@ test('follows scrolling in Neovim', async ({ page, start }) => {
   await expect(page.getByText('line 300', { exact: true })).not.toBeInViewport();
   await neovim.type('300Gzt');
   await expect(page.getByText('line 300', { exact: true })).toBeInViewport();
-  await expect(page.locator('.lantern-editor-cursor-line')).toHaveText('line 300');
+  await expect(page.locator('.aun-editor-cursor-line')).toHaveText('line 300');
 });
 
 test('ends with the plugin and tells the page', async ({ page, start }) => {
   const neovim = await start();
-  await neovim.command('LanternStop');
+  await neovim.command('AunStop');
   await expect(page.locator(state)).toHaveText('disconnected');
-  expect(await neovim.lua("require('lantern').address() or 'none'")).toBe('none');
+  expect(await neovim.lua("require('aun').address() or 'none'")).toBe('none');
 });

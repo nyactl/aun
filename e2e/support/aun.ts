@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import { test as base, expect, type Page } from '@playwright/test';
 
 export const repositoryRoot = resolve(import.meta.dirname, '../..');
-export const lanternBinary = join(repositoryRoot, 'bin', 'lantern');
+export const aunBinary = join(repositoryRoot, 'bin', 'aun');
 
 export interface OpenedDocument {
   /** The address of the page, session token included. */
@@ -22,26 +22,26 @@ export interface Workspace {
   file(name: string, content: string | Uint8Array): Promise<string>;
   /** Writes a configuration file that later `open` calls use. */
   configure(toml: string): Promise<void>;
-  /** Writes the file and starts `lantern open` on it. */
+  /** Writes the file and starts `aun open` on it. */
   open(name: string, content: string): Promise<OpenedDocument>;
 }
 
 async function firstLine(process: ChildProcess): Promise<string> {
   if (process.stdout === null) {
-    throw new Error('lantern was started without a standard output pipe');
+    throw new Error('aun was started without a standard output pipe');
   }
   const lines = createInterface({ input: process.stdout });
   for await (const line of lines) {
     lines.close();
     return line;
   }
-  throw new Error('lantern exited without printing its address');
+  throw new Error('aun exited without printing its address');
 }
 
 export const test = base.extend<{ workspace: Workspace }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern
   workspace: async ({}, use) => {
-    const directory = await mkdtemp(join(tmpdir(), 'lantern-test-'));
+    const directory = await mkdtemp(join(tmpdir(), 'aun-test-'));
     const configurationPath = join(directory, 'configuration.toml');
     const processes: ChildProcess[] = [];
     const file = async (name: string, content: string | Uint8Array): Promise<string> => {
@@ -58,7 +58,7 @@ export const test = base.extend<{ workspace: Workspace }>({
       async open(name, content) {
         const path = await file(name, content);
         const child = spawn(
-          lanternBinary,
+          aunBinary,
           ['open', '--no-browser', '--configuration', configurationPath, path],
           { stdio: ['ignore', 'pipe', 'inherit'] },
         );

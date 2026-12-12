@@ -12,7 +12,7 @@ import './reading-mode.css';
 
 const defaultLineWidthCharacters = 70;
 
-const activeLine = Decoration.line({ class: 'lantern-focus-active' });
+const activeLine = Decoration.line({ class: 'aun-focus-active' });
 
 /** The lines of the paragraph, list, quote, table or code block the cursor is in. */
 export function focusedLines(state: EditorState): { from: number; to: number } {
@@ -58,7 +58,7 @@ const focusMode: Extension = [
     },
     { decorations: (plugin) => plugin.decorations },
   ),
-  EditorView.editorAttributes.of({ class: 'lantern-focus-mode' }),
+  EditorView.editorAttributes.of({ class: 'aun-focus-mode' }),
 ];
 
 const readingMode: ModuleFactory = (context) => {
@@ -69,8 +69,8 @@ const readingMode: ModuleFactory = (context) => {
       : defaultLineWidthCharacters;
   const reading: Extension = [
     EditorView.editorAttributes.of({
-      class: 'lantern-reading-mode',
-      style: `--lantern-reading-width: ${lineWidth}ch`,
+      class: 'aun-reading-mode',
+      style: `--aun-reading-width: ${lineWidth}ch`,
     }),
   ];
 

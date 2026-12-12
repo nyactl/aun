@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nyactl/lantern/internal/configuration"
-	"github.com/nyactl/lantern/internal/protocol"
-	"github.com/nyactl/lantern/internal/textlines"
+	"github.com/nyactl/aun/internal/configuration"
+	"github.com/nyactl/aun/internal/protocol"
+	"github.com/nyactl/aun/internal/textlines"
 )
 
 const patience = 5 * time.Second

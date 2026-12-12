@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/nyactl/lantern/internal/catalog"
-	"github.com/nyactl/lantern/internal/configuration"
-	"github.com/nyactl/lantern/internal/renderers"
+	"github.com/nyactl/aun/internal/catalog"
+	"github.com/nyactl/aun/internal/configuration"
+	"github.com/nyactl/aun/internal/renderers"
 )
 
 const (

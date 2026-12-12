@@ -22,18 +22,18 @@ function blockAtCursor(context: ModuleContext): Renderable | null {
 function show(pane: HTMLElement, outcome: RenderOutcome): void {
   const body = document.createElement('div');
   if (outcome.kind === 'rendered') {
-    body.className = 'lantern-comparison-picture';
+    body.className = 'aun-comparison-picture';
     // The render service has sanitized the markup.
     body.innerHTML = outcome.markup;
   } else {
-    body.className = 'lantern-comparison-failure';
+    body.className = 'aun-comparison-failure';
     body.textContent =
       outcome.line === null ? outcome.message : `Line ${outcome.line}: ${outcome.message}`;
   }
   pane.replaceChildren(body);
   if (outcome.notice !== null) {
     const notice = document.createElement('p');
-    notice.className = 'lantern-comparison-notice';
+    notice.className = 'aun-comparison-notice';
     notice.textContent = outcome.notice;
     pane.prepend(notice);
   }
@@ -41,12 +41,12 @@ function show(pane: HTMLElement, outcome: RenderOutcome): void {
 
 function pane(parent: HTMLElement, side: string, title: string): HTMLElement {
   const section = document.createElement('section');
-  section.className = 'lantern-comparison-pane';
+  section.className = 'aun-comparison-pane';
   section.dataset.side = side;
   const heading = document.createElement('h3');
   heading.textContent = title;
   const body = document.createElement('div');
-  body.className = 'lantern-comparison-body';
+  body.className = 'aun-comparison-body';
   section.append(heading, body);
   parent.append(section);
   return body;
@@ -91,10 +91,10 @@ const versionComparison: ModuleFactory = (context) => {
       title: `Compare ${identifier} versions (line ${block.sourceLine})`,
       size: 'full',
     });
-    overlay.element.classList.add('lantern-comparison');
+    overlay.element.classList.add('aun-comparison');
 
     const form = document.createElement('form');
-    form.className = 'lantern-comparison-form';
+    form.className = 'aun-comparison-form';
     const label = document.createElement('label');
     label.textContent = 'Version to compare with ';
     const input = document.createElement('input');
@@ -107,12 +107,12 @@ const versionComparison: ModuleFactory = (context) => {
     button.type = 'submit';
     button.textContent = 'Compare';
     const status = document.createElement('span');
-    status.className = 'lantern-comparison-status';
+    status.className = 'aun-comparison-status';
     status.setAttribute('role', 'status');
     form.append(label, button, status);
 
     const panes = document.createElement('div');
-    panes.className = 'lantern-comparison-panes';
+    panes.className = 'aun-comparison-panes';
     const current = pane(
       panes,
       'current',

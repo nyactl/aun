@@ -1,7 +1,7 @@
 /**
  * Finds the parts of a Markdown document that a renderer turns into a
  * picture: fenced code blocks and mathematics. The live preview and
- * `lantern check` both use this, so they always agree on what is rendered.
+ * `aun check` both use this, so they always agree on what is rendered.
  */
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';

@@ -1,11 +1,11 @@
-.lantern-palette {
+.aun-palette {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-height: 0;
 }
 
-.lantern-palette-input {
+.aun-palette-input {
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -14,7 +14,7 @@
   font: inherit;
 }
 
-.lantern-palette-list {
+.aun-palette-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -22,7 +22,7 @@
   max-height: 50vh;
 }
 
-.lantern-palette-item {
+.aun-palette-item {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -31,12 +31,12 @@
   cursor: pointer;
 }
 
-.lantern-palette-item[aria-selected='true'],
-.lantern-palette-item:hover {
+.aun-palette-item[aria-selected='true'],
+.aun-palette-item:hover {
   background: var(--accent-muted);
 }
 
-.lantern-palette-item kbd {
+.aun-palette-item kbd {
   color: var(--foreground-muted);
   font: 12px var(--font-code);
   white-space: nowrap;

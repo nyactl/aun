@@ -12,7 +12,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
-	"github.com/nyactl/lantern/internal/protocol"
+	"github.com/nyactl/aun/internal/protocol"
 )
 
 // outgoingCapacity is how many messages may wait for a page that reads

@@ -1,4 +1,4 @@
-// Package cli implements lantern's commands.
+// Package cli implements aun's commands.
 package cli
 
 import (
@@ -12,21 +12,21 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/nyactl/lantern/internal/configuration"
+	"github.com/nyactl/aun/internal/configuration"
 )
 
 // Version is set at build time.
 var Version = "development"
 
-const usage = `lantern shows a text file rendered in the browser and saves edits back to it.
+const usage = `aun shows a text file rendered in the browser and saves edits back to it.
 
 Usage:
-  lantern open [options] FILE              open FILE in the browser
-  lantern check [options] PATH...          render every diagram, report failures
-  lantern update [options] RENDERER VERSION  download a renderer version for offline use
-  lantern version                          print the version
+  aun open [options] FILE              open FILE in the browser
+  aun check [options] PATH...          render every diagram, report failures
+  aun update [options] RENDERER VERSION  download a renderer version for offline use
+  aun version                          print the version
 
-Run "lantern COMMAND --help" for the options of a command.
+Run "aun COMMAND --help" for the options of a command.
 `
 
 type environment struct {
@@ -74,7 +74,7 @@ func Run(arguments []string, input io.Reader, output, errorOutput io.Writer) int
 	}
 	command, known := commands[arguments[0]]
 	if !known {
-		fmt.Fprintf(errorOutput, "lantern: unknown command %q\n\n%s", arguments[0], usage)
+		fmt.Fprintf(errorOutput, "aun: unknown command %q\n\n%s", arguments[0], usage)
 		return 2
 	}
 	err := command(ctx, env, arguments[1:])
@@ -86,7 +86,7 @@ func Run(arguments []string, input io.Reader, output, errorOutput io.Writer) int
 	case errors.Is(err, errUsage):
 		return 2
 	default:
-		fmt.Fprintf(errorOutput, "lantern: %v\n", err)
+		fmt.Fprintf(errorOutput, "aun: %v\n", err)
 		return 1
 	}
 }
@@ -102,7 +102,7 @@ func newCommandLine(env environment, name, synopsis string) *commandLine {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(env.errors)
 	flags.Usage = func() {
-		fmt.Fprintf(env.errors, "Usage: lantern %s %s\n\nOptions:\n", name, synopsis)
+		fmt.Fprintf(env.errors, "Usage: aun %s %s\n\nOptions:\n", name, synopsis)
 		flags.PrintDefaults()
 	}
 	line := &commandLine{FlagSet: flags}
@@ -128,7 +128,7 @@ func (line *commandLine) parse(arguments []string) ([]string, error) {
 }
 
 func (line *commandLine) fail(message string) error {
-	fmt.Fprintf(line.Output(), "lantern %s: %s\n", line.Name(), message)
+	fmt.Fprintf(line.Output(), "aun %s: %s\n", line.Name(), message)
 	line.Usage()
 	return errUsage
 }

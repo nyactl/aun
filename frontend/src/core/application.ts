@@ -72,7 +72,7 @@ class Application {
     this.configuration = welcome.configuration;
     this.state = welcome.state;
     const { document: description } = welcome;
-    window.document.title = `${description.name} · lantern`;
+    window.document.title = `${description.name} · aun`;
 
     this.commands = new CommandRegistry((command, error) => {
       shell.notify('error', `${command.title} failed: ${describe(error)}`);
@@ -141,7 +141,7 @@ class Application {
     const nameItem = shell.addStatusItem('left', 0).element;
     nameItem.textContent = description.name;
     nameItem.title = description.path;
-    nameItem.classList.add('lantern-status-name');
+    nameItem.classList.add('aun-status-name');
     this.stateItem = shell.addStatusItem('left', 1).element;
     this.stateItem.dataset.role = 'document-state';
 
@@ -163,7 +163,7 @@ class Application {
     this.synchronizer.handle(welcome);
     this.showState();
     this.editor.view.focus();
-    performance.mark('lantern-document-shown');
+    performance.mark('aun-document-shown');
     window.document.documentElement.dataset.ready = 'document';
 
     void this.registry.activateStartupModules().then((failures) => {

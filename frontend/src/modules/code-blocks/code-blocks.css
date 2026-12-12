@@ -1,4 +1,4 @@
-.lantern-code-copy {
+.aun-code-copy {
   float: right;
   margin: -2px 0 0 8px;
   padding: 0 8px;
@@ -11,8 +11,8 @@
   opacity: 0.6;
 }
 
-.lantern-code-copy:hover,
-.lantern-code-copy:focus-visible {
+.aun-code-copy:hover,
+.aun-code-copy:focus-visible {
   opacity: 1;
   color: var(--foreground);
 }

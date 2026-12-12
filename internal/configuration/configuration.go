@@ -1,5 +1,5 @@
-// Package configuration loads lantern's one configuration file. Every key is
-// optional: without a file lantern runs offline with the bundled renderers.
+// Package configuration loads aun's one configuration file. Every key is
+// optional: without a file aun runs offline with the bundled renderers.
 package configuration
 
 import (
@@ -15,7 +15,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/nyactl/lantern/internal/catalog"
+	"github.com/nyactl/aun/internal/catalog"
 )
 
 const (
@@ -74,7 +74,7 @@ type Renderer struct {
 	Languages      []string `toml:"languages" json:"languages"`
 }
 
-// Default returns the configuration lantern uses without a file.
+// Default returns the configuration aun uses without a file.
 func Default() Configuration {
 	configuration := Configuration{
 		Server: Server{BindAddress: "127.0.0.1", Port: 0, OpenBrowser: true},
@@ -103,7 +103,7 @@ func Default() Configuration {
 
 // DefaultPath returns where the configuration file is looked up.
 func DefaultPath() string {
-	if path := os.Getenv("LANTERN_CONFIGURATION"); path != "" {
+	if path := os.Getenv("AUN_CONFIGURATION"); path != "" {
 		return path
 	}
 	base := os.Getenv("XDG_CONFIG_HOME")
@@ -114,7 +114,7 @@ func DefaultPath() string {
 		}
 		base = filepath.Join(home, ".config")
 	}
-	return filepath.Join(base, "lantern", "configuration.toml")
+	return filepath.Join(base, "aun", "configuration.toml")
 }
 
 // Load reads the file at path on top of the defaults. A missing file is not
@@ -273,5 +273,5 @@ func (configuration Configuration) CacheDirectory() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(base, "lantern", "renderers"), nil
+	return filepath.Join(base, "aun", "renderers"), nil
 }

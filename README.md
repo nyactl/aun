@@ -1,0 +1,250 @@
+# aun
+
+aun opens a Markdown or other text file in the browser, shows it rendered, and lets you edit it there. The text in the browser is the file's source, so an edit changes exactly the characters you changed and nothing else. It runs on its own or attached to a Neovim buffer, where both sides edit the same text live.
+
+- Live preview in the style of GitHub, light and dark: the markup of the line under the cursor is shown, everything else is rendered.
+- Diagrams and mathematics offline: mermaid, PlantUML, Graphviz and KaTeX are in the binary. Other diagram languages go through a Kroki or PlantUML server.
+- Renderer versions are yours to choose: bundled, a downloaded version, a content delivery network or a server, per renderer.
+- Neovim: live buffer contents without saving, cursor and scroll in step both ways, edits from the page land in the buffer as line patches with a three-way merge, and undo goes through Neovim's history.
+- `aun check` renders every diagram of files or folders in headless Chrome and reports failures as `file:line`, for git hooks and continuous integration.
+- Every feature beyond the core is a module that can be switched off, is loaded on first use, and can be left out of the build.
+
+How it is built is described in [docs/architecture.md](docs/architecture.md); the reasons are in [docs/decisions](docs/decisions).
+
+## Install
+
+Requirements: Go 1.27, Node.js 26 with npm, and `make`. `aun check` needs Chrome or Chromium. The Neovim plugin needs Neovim 0.10 or newer.
+
+```sh
+git clone https://github.com/nyactl/aun
+cd aun
+make install   # npm ci
+make build     # builds the frontend and bin/aun
+cp bin/aun ~/.local/bin/
+```
+
+`make build-light` builds `bin/aun-light` without PlantUML, Graphviz, the version comparison, the diff view and the Vim mode. It is about 4.5 MB smaller.
+
+## Use
+
+```sh
+aun open notes.md                 # opens the browser
+aun open --no-browser notes.md    # prints the address instead
+aun open --port 8400 notes.md     # fixed port, for a port forward
+aun check docs/ README.md         # exit status 1 if a diagram fails
+aun update mermaid 13.0.0         # download a renderer version for offline use
+aun update mermaid latest
+aun version
+```
+
+`aun open` keeps running until it is interrupted. Edits are saved after a second without typing (see `editor.automatic_save`), or with the save shortcut. A change of the file by another program appears in the page at once; if it overlaps with unsaved edits in the page, a banner asks which side to keep.
+
+Files that are not Markdown open as plain text with syntax highlighting.
+
+`aun check` prints one line per failing block and a summary:
+
+```text
+docs/design.md:42: mermaid: Parse error on line 3:
+aun check: 1 of 17 blocks in 5 files failed
+```
+
+### Keys
+
+Every action is a command with a shortcut. `Mod` is Command on macOS and Control elsewhere.
+
+| Shortcut      | Command                                                 | Module             |
+| ------------- | ------------------------------------------------------- | ------------------ |
+| `Mod-Shift-p` | Show all commands                                       | command-palette    |
+| `Mod-s`       | Save                                                    | core               |
+| `Mod-z`       | Undo                                                    | core               |
+| `Mod-Shift-z` | Redo                                                    | core               |
+| `Mod-Enter`   | Toggle the task on the current line                     | task-toggle        |
+| `Alt-o`       | Toggle the outline                                      | outline            |
+| `Alt-z`       | Fold or unfold the section at the cursor                | outline            |
+| `Alt-Shift-z` | Fold all sections                                       | outline            |
+| `Alt-Shift-u` | Unfold all sections                                     | outline            |
+| `Alt-a`       | Fold or unfold the alert at the cursor                  | alert-folding      |
+| `Alt-Shift-a` | Fold all alerts                                         | alert-folding      |
+| `Alt-d`       | Compare with a git revision                             | diff-view          |
+| `Alt-v`       | Compare renderer versions for the diagram at the cursor | version-comparison |
+| `Alt-w`       | Toggle whitespace display                               | whitespace         |
+| `Alt-c`       | Go to the next suspicious character                     | character-checks   |
+| `Alt-Shift-c` | Copy the code block at the cursor                       | code-blocks        |
+| `Alt-r`       | Toggle reading mode                                     | reading-mode       |
+| `Alt-f`       | Toggle focus mode                                       | reading-mode       |
+| `Alt-m`       | Toggle Vim key bindings                                 | vim-mode           |
+
+## Neovim
+
+The plugin is in this repository (`plugin/` and `lua/aun/`). With lazy.nvim:
+
+```lua
+{
+  "nyactl/aun",
+  -- or, from a local clone: dir = "~/git/aun",
+  build = "make install build",
+  cmd = { "AunOpen", "AunStop", "AunToggle" },
+  keys = {
+    { "<leader>mo", "<cmd>AunOpen<cr>", desc = "Open the buffer in aun" },
+    { "<leader>ms", "<cmd>AunStop<cr>", desc = "Stop aun for the buffer" },
+    { "<leader>mt", "<cmd>AunToggle<cr>", desc = "Toggle aun for the buffer" },
+  },
+  opts = {
+    -- binary = vim.fn.stdpath("data") .. "/lazy/aun/bin/aun",
+  },
+  config = function(_, opts)
+    require("aun").setup(opts)
+  end,
+}
+```
+
+| Option          | Default                  | Meaning                                                           |
+| --------------- | ------------------------ | ----------------------------------------------------------------- |
+| `binary`        | `"aun"`                  | Name or path of the binary.                                       |
+| `open_browser`  | `true`, `false` over SSH | Whether aun opens the browser itself.                             |
+| `configuration` | `nil`                    | A configuration file instead of the default one.                  |
+| `arguments`     | `{}`                     | Further arguments for `aun open`, such as `{ "--port", "8400" }`. |
+
+`:AunOpen` starts aun for the current buffer; a second call shows the address again. `:AunStop` ends it, and so does leaving Neovim. `:checkhealth aun` checks the binary.
+
+While a buffer is open in aun:
+
+- the page shows the buffer, saved or not, and follows every change as it is typed;
+- the page marks the line of Neovim's cursor and scrolls with Neovim; a click in the page moves Neovim's cursor;
+- an edit in the page is applied to the buffer as a patch of the changed lines. If the buffer changed in the meantime the edit is merged three ways against the last text both sides had; if both changed the same lines, nothing is overwritten and the page asks;
+- undo and redo in the page are Neovim's undo and redo, and saving in the page is `:write`.
+
+### Over SSH
+
+Run Neovim on the remote machine and the browser on your own. Forward a fixed port and open the address that `:AunOpen` prints:
+
+```sh
+ssh -L 8400:127.0.0.1:8400 host
+```
+
+```lua
+opts = { arguments = { "--port", "8400" } }
+```
+
+The address carries a token that is valid for that run only.
+
+## Configuration
+
+One file, `~/.config/aun/configuration.toml` (or `$XDG_CONFIG_HOME/aun/configuration.toml`, or the path in `AUN_CONFIGURATION`, or `--configuration FILE`). Without a file aun works offline with everything switched on. All keys with their defaults:
+
+```toml
+[server]
+bind_address = "127.0.0.1"
+port = 0                     # 0: any free port
+open_browser = true
+
+[editor]
+automatic_save = true
+automatic_save_delay_milliseconds = 1000
+theme = "system"             # "system", "light" or "dark"
+follow_editor_cursor = true  # scroll the page to Neovim's cursor
+follow_editor_scroll = true  # scroll the page with Neovim's window
+remote_images = false        # load images from other machines
+
+[resolver]
+cdn_url = "https://cdn.jsdelivr.net/npm"
+registry_url = "https://registry.npmjs.org"
+cache_directory = ""         # default: the user cache directory, aun/renderers
+```
+
+### Renderers
+
+A renderer is bound to the languages of fenced code blocks. The browser renderers are `mermaid`, `plantuml`, `graphviz` (languages `dot` and `graphviz`) and `math` (KaTeX, for `$...$` and `$$...$$`).
+
+```toml
+[renderers.mermaid]
+source = "bundled"           # "bundled", "cached", "cdn" or "server"
+version = ""                 # for "cached" and "cdn": a version or "latest"
+languages = ["mermaid"]
+```
+
+| Source    | Where the renderer comes from                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| `bundled` | The copy in the binary. The default, and the only one that needs nothing else.                      |
+| `cached`  | A version downloaded once with `aun update RENDERER VERSION`, then used offline.                    |
+| `cdn`     | Loaded from `resolver.cdn_url` each time. The only source that lets the page talk to another host.  |
+| `server`  | A rendering server draws the block; needs `url`, and `server_protocol` (`"kroki"` or `"plantuml"`). |
+
+If a `cached` or `cdn` version cannot be loaded, the block is drawn with the bundled copy and says so.
+
+A newer mermaid without a new aun:
+
+```sh
+aun update mermaid 13.0.0
+```
+
+```toml
+[renderers.mermaid]
+source = "cached"
+version = "13.0.0"
+```
+
+More languages through Kroki; the name of the table is the diagram type as Kroki names it:
+
+```toml
+[renderers.d2]
+source = "server"
+url = "https://kroki.example.org"
+languages = ["d2"]
+
+[renderers.plantuml]
+source = "server"
+url = "https://plantuml.example.org"
+server_protocol = "plantuml"
+languages = ["plantuml", "puml"]
+```
+
+### Modules
+
+Every module has `enabled`. A module that is switched off is never loaded and its commands do not exist.
+
+```toml
+[modules.vim-mode]
+enabled = false
+```
+
+| Module                                    | What it does                                                                                                 | Options (default)                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `mermaid`, `plantuml`, `graphviz`, `math` | The browser renderers.                                                                                       |                                                                       |
+| `version-comparison`                      | Draws a diagram with a second renderer version, side by side.                                                | `source` (`"cached"`; or `"cdn"`), `version` (`"latest"`)             |
+| `whitespace`                              | Shows spaces, tabs, trailing whitespace and line endings.                                                    | `visible` (`false`)                                                   |
+| `character-checks`                        | Flags invisible characters, curly quotes in code, mixed line endings, a byte order mark; shows the encoding. |                                                                       |
+| `file-language`                           | Syntax highlighting for files that are not Markdown.                                                         |                                                                       |
+| `code-blocks`                             | Syntax highlighting and a copy button for fenced code blocks.                                                |                                                                       |
+| `task-toggle`                             | Ticks task list checkboxes with a click or a key.                                                            |                                                                       |
+| `alert-folding`                           | Folds alerts (`> [!NOTE]`) down to their title.                                                              | `folded` (`false`)                                                    |
+| `hover-preview`                           | Shows link targets, footnote texts and abbreviations on hover.                                               |                                                                       |
+| `paste-markdown`                          | Pastes rich text and HTML as Markdown.                                                                       |                                                                       |
+| `outline`                                 | Headings in a sidebar; folds sections.                                                                       | `visible` (`false`)                                                   |
+| `diff-view`                               | Compares with git `HEAD` or any revision, side by side or unified.                                           | `layout` (`"side-by-side"`; or `"unified"`)                           |
+| `reading-mode`                            | Narrow lines and a reading font; focus mode dims all but the current block.                                  | `active` (`false`), `focus` (`false`), `line_width_characters` (`70`) |
+| `vim-mode`                                | Vim key bindings in the page.                                                                                | `active` (`false`)                                                    |
+| `command-palette`                         | Lists and runs every command.                                                                                |                                                                       |
+| `word-count`                              | Word count and reading time in the status bar.                                                               | `words_per_minute` (`200`)                                            |
+
+Abbreviations for the hover preview are defined as `*[HTML]: Hypertext Markup Language` on a line of their own.
+
+## Security
+
+aun listens on `127.0.0.1` and every run has its own random token, without which the server answers nothing but the static page files. The page loads scripts only from aun itself, unless a renderer is set to `cdn`. Images from other machines are blocked unless `editor.remote_images` is on. No request leaves the machine unless a renderer's source is `cdn` or `server`, or you run `aun update` or ask the version comparison for a version that is not downloaded yet. Downloads are checked against the checksum the registry publishes.
+
+## Development
+
+```sh
+make check    # formatting, types, both builds with their size budget, lint, unit and end-to-end tests
+make format
+make build
+```
+
+The end-to-end tests need Chrome and Neovim. The size and time budget of the page is in [frontend/performance-budget.json](frontend/performance-budget.json) and is checked by every build and by the end-to-end tests.
+
+A new feature is a directory in `frontend/src/modules` with a `manifest.ts` and an `index.ts`, plus a line in the build profiles in `frontend/src/profiles`. A new browser renderer also gets an entry in `internal/catalog/renderers.json`.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -1,12 +1,12 @@
 /**
- * The page `lantern check` drives in a headless browser. It sets up the
+ * The page `aun check` drives in a headless browser. It sets up the
  * same module registry and render service as the editor page, so a block
  * renders here exactly as it does there.
  */
 import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import catalog from '@catalog/renderers.json';
-import manifests from 'virtual:lantern-profile';
+import manifests from 'virtual:aun-profile';
 import type { Configuration } from './core/configuration';
 import { Editor } from './core/editor';
 import { markdownSupport } from './core/markdown/language';
@@ -31,9 +31,9 @@ interface Report {
 
 declare global {
   interface Window {
-    /** Resolves when `lanternCheck` can be called. */
-    lanternCheckReady: Promise<void>;
-    lanternCheck(text: string): Promise<Report>;
+    /** Resolves when `aunCheck` can be called. */
+    aunCheckReady: Promise<void>;
+    aunCheck(text: string): Promise<Report>;
   }
 }
 
@@ -89,7 +89,7 @@ async function prepare(): Promise<void> {
     server: serverApi,
   });
 
-  window.lanternCheck = async (text) => {
+  window.aunCheck = async (text) => {
     const state = EditorState.create({
       doc: text,
       extensions: [EditorState.lineSeparator.of('\n'), markdownSupport(null)],
@@ -126,4 +126,4 @@ async function prepare(): Promise<void> {
   };
 }
 
-window.lanternCheckReady = prepare();
+window.aunCheckReady = prepare();

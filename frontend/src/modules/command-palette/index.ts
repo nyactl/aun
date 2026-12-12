@@ -21,15 +21,15 @@ const commandPalette: ModuleFactory = (context) => {
         isOpen = false;
       },
     });
-    overlay.element.classList.add('lantern-palette');
+    overlay.element.classList.add('aun-palette');
     const input = document.createElement('input');
     input.type = 'text';
-    input.className = 'lantern-palette-input';
+    input.className = 'aun-palette-input';
     input.placeholder = 'Type to find a command';
     input.spellcheck = false;
     input.setAttribute('aria-label', 'Find a command');
     const list = document.createElement('ul');
-    list.className = 'lantern-palette-list';
+    list.className = 'aun-palette-list';
     list.setAttribute('role', 'listbox');
     overlay.element.append(input, list);
 
@@ -50,7 +50,7 @@ const commandPalette: ModuleFactory = (context) => {
         ...shown.map((commandIndex, position) => {
           const command = commands[commandIndex];
           const item = document.createElement('li');
-          item.className = 'lantern-palette-item';
+          item.className = 'aun-palette-item';
           item.setAttribute('role', 'option');
           item.setAttribute('aria-selected', String(position === selected));
           const title = document.createElement('span');

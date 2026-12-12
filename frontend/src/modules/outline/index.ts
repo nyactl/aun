@@ -11,7 +11,7 @@ const outline: ModuleFactory = (context) => {
   const { view } = context.editor;
   const panel = context.shell.addSidebarPanel('Outline');
   const list = document.createElement('ul');
-  list.className = 'lantern-outline';
+  list.className = 'aun-outline';
   panel.element.append(list);
   let headings: Heading[] = [];
 
@@ -43,7 +43,7 @@ const outline: ModuleFactory = (context) => {
     const current = headingAt(headings, view.state.selection.main.head);
     if (headings.length === 0) {
       const empty = document.createElement('li');
-      empty.className = 'lantern-outline-empty';
+      empty.className = 'aun-outline-empty';
       empty.textContent = 'No headings';
       list.replaceChildren(empty);
       return;
@@ -51,14 +51,14 @@ const outline: ModuleFactory = (context) => {
     list.replaceChildren(
       ...headings.map((heading, index) => {
         const item = document.createElement('li');
-        item.className = 'lantern-outline-item';
-        item.style.setProperty('--lantern-outline-level', String(heading.level));
+        item.className = 'aun-outline-item';
+        item.style.setProperty('--aun-outline-level', String(heading.level));
         if (index === current) {
           item.setAttribute('aria-current', 'location');
         }
         const fold = document.createElement('button');
         fold.type = 'button';
-        fold.className = 'lantern-outline-fold';
+        fold.className = 'aun-outline-fold';
         const folded = isFolded(heading);
         fold.textContent = folded ? '▸' : '▾';
         fold.title = folded ? 'Unfold the section' : 'Fold the section';
@@ -69,7 +69,7 @@ const outline: ModuleFactory = (context) => {
         });
         const link = document.createElement('button');
         link.type = 'button';
-        link.className = 'lantern-outline-link';
+        link.className = 'aun-outline-link';
         link.textContent = heading.title || '(empty heading)';
         link.addEventListener('click', () => {
           view.dispatch({
