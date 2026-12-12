@@ -1,0 +1,169 @@
+# Architecture
+
+Lantern shows a text file rendered in the browser and writes the edits made there back to the file. It runs on its own (`lantern open FILE`) or attached to a Neovim buffer.
+
+The reasons behind the main choices are in the decision records:
+
+- [1. Stack](decisions/0001-stack.md)
+- [2. The source text is the document](decisions/0002-source-is-the-document.md)
+- [3. Small core, everything else a module](decisions/0003-module-system.md)
+- [4. Synchronization](decisions/0004-synchronization-protocol.md)
+
+## Parts
+
+```mermaid
+flowchart LR
+  subgraph EDITOR["Neovim (optional)"]
+    PLUGIN["lua/lantern: plugin"]
+    BUFFER[("buffer")]
+    PLUGIN <--> BUFFER
+  end
+  subgraph BINARY["lantern binary (Go)"]
+    CLI["cli: open, check, update"]
+    SESSION["session: shared text, merge"]
+    SERVER["server: HTTP, WebSocket, token"]
+    RENDERERS["renderers: cache, downloads, rendering servers"]
+    CHECK["check: headless Chrome"]
+    ASSETS[("embedded frontend")]
+  end
+  subgraph PAGE["Browser page (TypeScript)"]
+    CORE["core: editor, live preview, synchronizer, registry"]
+    MODULES["modules: renderers and features, loaded on demand"]
+    CORE --> MODULES
+  end
+  FILE[("file on disk")]
+
+  PLUGIN <-->|"JSON lines on standard input and output"| SESSION
+  SESSION <-->|"read, atomic write, watch"| FILE
+  BUFFER <-->|":write, :checktime"| FILE
+  SERVER <-->|"WebSocket, JSON"| CORE
+  SERVER --- SESSION
+  SERVER --- ASSETS
+  SERVER --- RENDERERS
+  MODULES -->|"renderer assets, server rendering"| SERVER
+  CHECK -->|"DevTools protocol"| PAGE
+```
+
+| Path                                   | What it is                                                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `cmd/lantern`                          | The binary's entry point.                                                                                     |
+| `internal/cli`                         | Commands: `open`, `check`, `update`, `version`.                                                               |
+| `internal/session`                     | One document's shared text: revisions, merge, saving, the attached editor. A single goroutine owns all of it. |
+| `internal/server`                      | HTTP server: the page, the WebSocket, renderer assets, images of the document. Token and host checks.         |
+| `internal/protocol`                    | The messages of both protocols and the protocol version.                                                      |
+| `internal/textlines`, `internal/merge` | Lines and hunks, Myers difference, three-way merge.                                                           |
+| `internal/document`                    | Reading, atomic writing and watching the file.                                                                |
+| `internal/configuration`               | The configuration file and its defaults.                                                                      |
+| `internal/catalog`                     | The list of browser renderers, shared with the frontend.                                                      |
+| `internal/renderers`                   | The renderer cache, downloads from the package registry, rendering servers.                                   |
+| `internal/check`                       | `lantern check`: drives headless Chrome over the page's own renderers.                                        |
+| `internal/web`                         | The built frontend, embedded.                                                                                 |
+| `frontend/src/core`                    | The page's core.                                                                                              |
+| `frontend/src/modules`                 | One directory per module: `manifest.ts` and `index.ts`.                                                       |
+| `frontend/src/profiles`                | Build profiles: lists of manifests.                                                                           |
+| `lua/lantern`, `plugin/lantern.lua`    | The Neovim plugin.                                                                                            |
+| `e2e`                                  | End-to-end tests with Playwright, including Neovim running headless.                                          |
+
+## The page
+
+```mermaid
+flowchart TB
+  MAIN["main.ts"] --> APPLICATION["application.ts: wiring"]
+  PROFILE["build profile: manifests"] --> APPLICATION
+  APPLICATION --> CONNECTION["connection: WebSocket"]
+  APPLICATION --> SYNCHRONIZER["synchronizer: one edit under way, buffer the rest"]
+  APPLICATION --> EDITOR["editor: CodeMirror 6, text is the file"]
+  APPLICATION --> PREVIEW["live preview: decorations from the syntax tree"]
+  APPLICATION --> COMMANDS["commands: titles and shortcuts"]
+  APPLICATION --> REGISTRY["module registry"]
+  APPLICATION --> RENDERING["render service"]
+  APPLICATION --> SHELL["shell: status bar, sidebar, overlays, banners"]
+  PREVIEW --> RENDERING
+  RENDERING --> REGISTRY
+  REGISTRY -->|"dynamic import"| MODULE["module implementation"]
+  MODULE -->|"module context"| EDITOR
+  MODULE --> SHELL
+  MODULE --> RENDERING
+```
+
+The editor's document is the file's text. The live preview reads the syntax tree and returns decorations; it never changes the text. Where a fenced block has a renderer, the preview puts a widget there that asks the render service for a picture.
+
+### Modules
+
+```mermaid
+stateDiagram-v2
+  [*] --> NotInBuild: left out of the build profile
+  [*] --> Listed: manifest in the build profile
+  Listed --> SwitchedOff: enabled = false, or wrong kind of document
+  Listed --> Enabled
+  Enabled --> Loading: startup, first command, or first block for its renderer
+  Loading --> Active: implementation chunk imported, factory ran
+  Loading --> Enabled: import failed, reported, retried on next use
+  SwitchedOff --> [*]
+  NotInBuild --> [*]
+```
+
+A manifest declares the module's commands (with shortcuts) and renderers, so both exist for the rest of the page before the module is loaded. The factory gets a context with the module's options, the editor, the shell, commands, rendering, the session state and the server interface.
+
+### Rendering
+
+```mermaid
+flowchart LR
+  FENCE["block: language and source"] --> SERVICE["render service"]
+  CONFIGURATION[("configuration: source and version per renderer")] --> SERVICE
+  SERVICE -->|"source = server"| PROXY["lantern server"] --> REMOTE["Kroki or PlantUML server"]
+  SERVICE -->|"browser renderer"| REGISTRY["module registry: load the renderer module"]
+  REGISTRY --> LOADER["library loader"]
+  LOADER -->|"bundled"| BUNDLED["chunk in the binary"]
+  LOADER -->|"cached"| CACHE["downloaded version, served by lantern"]
+  LOADER -->|"cdn"| CDN["content delivery network"]
+  CACHE -.->|"fails"| BUNDLED
+  CDN -.->|"fails"| BUNDLED
+  BUNDLED --> DRIVER["renderer driver"]
+  CACHE --> DRIVER
+  CDN --> DRIVER
+  DRIVER --> SANITIZE["sanitise markup"] --> WIDGET["widget in the preview, or a line of the check report"]
+```
+
+Outcomes are cached by renderer, source text and theme. A failure is an outcome too: the widget shows the renderer's own message and the line it points at.
+
+`lantern check` starts the same server without a document, opens `check.html` in headless Chrome, and calls the same render service for every block of every file. The page and the check cannot disagree, because there is only one implementation.
+
+## The session
+
+All state of a document belongs to one goroutine in `internal/session`; every request from a page, the editor or the file watcher is a task posted to it.
+
+```mermaid
+flowchart TB
+  subgraph SESSION["session"]
+    TEXT["shared text: lines, revision, history of revisions"]
+    QUEUE["page edits waiting for the editor"]
+  end
+  PAGE_EDIT["page: edit (base revision, hunks)"] --> MERGE{"base is current?"}
+  MERGE -->|"yes"| APPLY["apply"]
+  MERGE -->|"no"| THREE["three-way merge against the base"]
+  THREE -->|"clean"| APPLY
+  THREE -->|"conflict"| REJECT["editRejected with a resolution"]
+  APPLY -->|"no editor"| TEXT
+  APPLY -->|"editor attached"| QUEUE --> PATCH["applyPatch to the editor"] --> BUFFER_CHANGE["bufferChanged from the editor"] --> TEXT
+  EDITOR_CHANGE["editor: bufferChanged"] --> TEXT
+  DISK["file watcher"] --> DISK_MERGE{"unsaved edits?"}
+  DISK_MERGE -->|"no"| TEXT
+  DISK_MERGE -->|"yes"| THREE_DISK["three-way merge against the last saved text"] --> TEXT
+  TEXT --> BROADCAST["changed to every page"]
+```
+
+The sequence of a page edit with an editor attached is drawn in [decision 4](decisions/0004-synchronization-protocol.md).
+
+## Security
+
+- The server binds to `127.0.0.1` unless told otherwise.
+- Each run has a random token. It arrives once in the address, moves into an `HttpOnly`, `SameSite=Strict` cookie, and the browser is redirected to the address without it. The WebSocket and every endpoint except the static frontend files need the cookie.
+- Requests with a host name other than `localhost` or an IP address are refused, which stops DNS rebinding.
+- The page's content security policy allows scripts from the server itself only, plus the configured content delivery network if a renderer uses it. Remote images are blocked unless `editor.remote_images` is on.
+- Renderer output is sanitised before it enters the page.
+- Lantern makes no request to another machine unless a renderer's source is `cdn` or `server`, or the user runs `lantern update`.
+
+## Quality gates
+
+`make check` runs, in this order: `gofmt` and Prettier checks, TypeScript in strict mode for both workspaces, the build, `go vet`, `staticcheck`, ESLint with type information, Go and frontend unit tests (including property tests for byte-exact round trips and tests for synchronization and merge), and the Playwright end-to-end tests against the built binary, Chrome and Neovim running headless.

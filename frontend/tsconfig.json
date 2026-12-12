@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "paths": {
+      "@catalog/*": ["../internal/catalog/*"],
+      "virtual:lantern-profile": ["./src/profiles/full.ts"]
+    }
+  },
+  "include": ["src", "tests", "vite.config.ts", "../internal/catalog/renderers.json"]
+}

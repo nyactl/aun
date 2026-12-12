@@ -1,0 +1,27 @@
+[
+  {
+    "identifier": "mermaid",
+    "package": "mermaid",
+    "entry": "dist/mermaid.esm.min.mjs",
+    "languages": ["mermaid"]
+  },
+  {
+    "identifier": "plantuml",
+    "package": "@plantuml/core",
+    "entry": "plantuml.js",
+    "languages": ["plantuml", "puml"]
+  },
+  {
+    "identifier": "graphviz",
+    "package": "@viz-js/viz",
+    "entry": "dist/viz.js",
+    "languages": ["dot", "graphviz"]
+  },
+  {
+    "identifier": "math",
+    "package": "katex",
+    "entry": "dist/katex.mjs",
+    "stylesheet": "dist/katex.min.css",
+    "languages": ["math"]
+  }
+]
