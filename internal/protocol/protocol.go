@@ -198,9 +198,13 @@ type PatchApplied struct {
 	PatchIdentifier int    `json:"patchIdentifier"`
 }
 
+// PatchRejected reports that the buffer's change tick was not the expected
+// one. Tick is the current one, because a tick can advance without a change
+// of lines that the server would have heard about.
 type PatchRejected struct {
 	Type            string `json:"type"`
 	PatchIdentifier int    `json:"patchIdentifier"`
+	Tick            int    `json:"tick"`
 }
 
 // Messages from the server to the editor. Undo, redo, save and cursor reuse

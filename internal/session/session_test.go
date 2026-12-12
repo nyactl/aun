@@ -395,7 +395,7 @@ func TestPatchIsMergedAgainWhenTheEditorMovedOn(t *testing.T) {
 
 	// The user typed in the editor before the patch arrived there.
 	editor.send(bufferChanged(11, 2, "C", 3, 0))
-	editor.send(protocol.PatchRejected{Type: protocol.TypePatchRejected, PatchIdentifier: first.PatchIdentifier})
+	editor.send(protocol.PatchRejected{Type: protocol.TypePatchRejected, PatchIdentifier: first.PatchIdentifier, Tick: 11})
 
 	var second protocol.ApplyPatch
 	editor.receive(protocol.TypeApplyPatch, &second)

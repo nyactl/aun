@@ -138,7 +138,7 @@ func (session *Session) editorHandler(messageType string, raw []byte) (func(), e
 		return func() { session.patchApplied(message.PatchIdentifier) }, err
 	case protocol.TypePatchRejected:
 		message, err := decode[protocol.PatchRejected](raw)
-		return func() { session.patchRejected(message.PatchIdentifier) }, err
+		return func() { session.patchRejected(message) }, err
 	case protocol.TypeCursor:
 		message, err := decode[protocol.Position](raw)
 		message.Type = protocol.TypeEditorCursor
@@ -207,12 +207,13 @@ func (session *Session) patchApplied(patchIdentifier int) {
 
 // patchRejected means the buffer changed before the patch arrived. Those
 // changes have reached the server by now, so the edit is merged once more.
-func (session *Session) patchRejected(patchIdentifier int) {
+func (session *Session) patchRejected(message protocol.PatchRejected) {
 	pending := session.applied
-	if pending == nil || pending.patchIdentifier != patchIdentifier {
+	if pending == nil || pending.patchIdentifier != message.PatchIdentifier {
 		return
 	}
 	session.applied = nil
+	session.editor.tick = message.Tick
 	pending.attempts++
 	if pending.attempts >= maximumPatchAttempts {
 		if mine, merged, mergeable := session.mergeEdit(pending); mergeable {
