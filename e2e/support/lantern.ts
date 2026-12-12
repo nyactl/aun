@@ -1,0 +1,99 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { test as base, expect, type Page } from '@playwright/test';
+
+export const repositoryRoot = resolve(import.meta.dirname, '../..');
+export const lanternBinary = join(repositoryRoot, 'bin', 'lantern');
+
+export interface OpenedDocument {
+  /** The address of the page, session token included. */
+  readonly address: string;
+  readonly path: string;
+  read(): Promise<string>;
+  write(text: string): Promise<void>;
+}
+
+export interface Workspace {
+  readonly directory: string;
+  /** Writes a file into the workspace and returns its path. */
+  file(name: string, content: string | Uint8Array): Promise<string>;
+  /** Writes a configuration file that later `open` calls use. */
+  configure(toml: string): Promise<void>;
+  /** Writes the file and starts `lantern open` on it. */
+  open(name: string, content: string): Promise<OpenedDocument>;
+}
+
+async function firstLine(process: ChildProcess): Promise<string> {
+  if (process.stdout === null) {
+    throw new Error('lantern was started without a standard output pipe');
+  }
+  const lines = createInterface({ input: process.stdout });
+  for await (const line of lines) {
+    lines.close();
+    return line;
+  }
+  throw new Error('lantern exited without printing its address');
+}
+
+export const test = base.extend<{ workspace: Workspace }>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern
+  workspace: async ({}, use) => {
+    const directory = await mkdtemp(join(tmpdir(), 'lantern-test-'));
+    const configurationPath = join(directory, 'configuration.toml');
+    const processes: ChildProcess[] = [];
+    const file = async (name: string, content: string | Uint8Array): Promise<string> => {
+      const path = join(directory, name);
+      await writeFile(path, content);
+      return path;
+    };
+    await use({
+      directory,
+      file,
+      async configure(toml) {
+        await writeFile(configurationPath, toml);
+      },
+      async open(name, content) {
+        const path = await file(name, content);
+        const child = spawn(
+          lanternBinary,
+          ['open', '--no-browser', '--configuration', configurationPath, path],
+          { stdio: ['ignore', 'pipe', 'inherit'] },
+        );
+        processes.push(child);
+        return {
+          address: await firstLine(child),
+          path,
+          read: () => readFile(path, 'utf8'),
+          write: (text) => writeFile(path, text),
+        };
+      },
+    });
+    for (const child of processes) {
+      child.kill();
+    }
+  },
+});
+
+/** Opens the page and waits until the document is on screen. */
+export async function show(page: Page, document: OpenedDocument): Promise<void> {
+  await page.goto(document.address);
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'modules');
+}
+
+/** The text of the editor's document, read from the editor itself. */
+export async function editorText(page: Page): Promise<string> {
+  return page.locator('.cm-content').evaluate((content) => {
+    const view = (
+      content as unknown as { cmTile?: { view?: unknown }; cmView?: { view?: unknown } }
+    ).cmTile?.view as { state: { doc: { toString(): string } } } | undefined;
+    if (view === undefined) {
+      throw new Error('the editor view is not reachable from its content element');
+    }
+    return view.state.doc.toString();
+  });
+}
+
+export { expect };

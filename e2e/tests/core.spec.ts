@@ -1,0 +1,135 @@
+import { expect, show, test } from '../support/lantern';
+
+const sample = '# Title\n\nSome *emphasis* and a [link](https://example.com).\n\n- one\n- two\n';
+
+test('shows a Markdown file rendered and hides the markup', async ({ page, workspace }) => {
+  const document = await workspace.open('note.md', sample);
+  await show(page, document);
+  await page.locator('.lantern-status').click();
+
+  const heading = page.locator('.cm-line.lantern-heading-1');
+  await expect(heading).toHaveText('Title');
+  await expect(page.locator('.lantern-emphasis')).toHaveText('emphasis');
+  await expect(page.locator('.lantern-link')).toHaveText('link');
+  await expect(page.locator('.lantern-bullet')).toHaveCount(2);
+  await expect(page.locator('[data-role="document-state"]')).toHaveText('saved');
+  await expect(page).toHaveTitle('note.md · lantern');
+});
+
+test('reveals the source of the line the cursor is on', async ({ page, workspace }) => {
+  const document = await workspace.open('note.md', sample);
+  await show(page, document);
+  await page.locator('.cm-line.lantern-heading-1').click();
+  await expect(page.locator('.cm-line.lantern-heading-1')).toHaveText('# Title');
+});
+
+test('saves an edit and leaves every other byte of the file alone', async ({ page, workspace }) => {
+  const original =
+    '# Title\r\n\r\ntrailing spaces  \r\n\ttab line\nmixed ending\n\nlast line without end';
+  const document = await workspace.open('note.md', original);
+  await show(page, document);
+
+  await page.locator('.cm-line', { hasText: 'mixed ending' }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+  await expect(page.locator('[data-role="document-state"]')).toHaveText('saved');
+  expect(await document.read()).toBe(original.replace('mixed ending', 'mixed ending!'));
+});
+
+test('saves at once on the save shortcut', async ({ page, workspace }) => {
+  await workspace.configure('[editor]\nautomatic_save = false\n');
+  const document = await workspace.open('note.md', 'one\n');
+  await show(page, document);
+  await page.locator('.cm-line', { hasText: 'one' }).click();
+  await page.keyboard.press('Home');
+  await page.keyboard.type('zero ');
+  await expect(page.locator('[data-role="document-state"]')).toHaveText('unsaved');
+  expect(await document.read()).toBe('one\n');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.locator('[data-role="document-state"]')).toHaveText('saved');
+  expect(await document.read()).toBe('zero one\n');
+});
+
+test('reloads when the file changes outside and keeps the cursor', async ({ page, workspace }) => {
+  const document = await workspace.open('note.md', 'first\nsecond\nthird\n');
+  await show(page, document);
+  await page.locator('.cm-line', { hasText: 'third' }).click();
+  await page.keyboard.press('End');
+
+  await document.write('inserted\nfirst\nsecond\nthird\n');
+  await expect(page.locator('.cm-line').first()).toHaveText('inserted');
+  await page.keyboard.type('!');
+  await expect(page.locator('.cm-line', { hasText: 'third!' })).toBeVisible();
+});
+
+test('merges an outside change with unsaved edits and reports a real conflict', async ({
+  page,
+  workspace,
+}) => {
+  await workspace.configure('[editor]\nautomatic_save = false\n');
+  const document = await workspace.open('note.md', 'alpha\nbeta\ngamma\n');
+  await show(page, document);
+  await page.locator('.cm-line', { hasText: 'alpha' }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' mine');
+  await expect(page.locator('[data-role="document-state"]')).toHaveText('unsaved');
+
+  await document.write('alpha\nbeta\ngamma theirs\n');
+  await expect(page.locator('.cm-line', { hasText: 'gamma theirs' })).toBeVisible();
+  await expect(page.locator('.cm-line', { hasText: 'alpha mine' })).toBeVisible();
+
+  await document.write('alpha theirs\nbeta\ngamma theirs\n');
+  const banner = page.locator('.lantern-banner');
+  await expect(banner).toContainText('changed on disk');
+  await expect(page.locator('.cm-line', { hasText: 'alpha mine' })).toBeVisible();
+  await banner.getByRole('button', { name: 'Overwrite the file' }).click();
+  await expect(banner).toHaveCount(0);
+  expect(await document.read()).toBe('alpha mine\nbeta\ngamma theirs\n');
+});
+
+test('opens other text files with line numbers and syntax colours', async ({ page, workspace }) => {
+  const document = await workspace.open('main.go', 'package main\n\nfunc main() {}\n');
+  await show(page, document);
+  await expect(page.locator('.cm-lineNumbers')).toBeVisible();
+  await expect(page.locator('.tok-keyword').first()).toHaveText('package');
+  await expect(page.locator('.lantern-heading')).toHaveCount(0);
+});
+
+test('shows whitespace and line endings on demand', async ({ page, workspace }) => {
+  const document = await workspace.open('note.md', 'a b\tc  \r\nnext\n');
+  await show(page, document);
+  await expect(page.locator('.cm-highlightSpace')).toHaveCount(0);
+  await page.getByRole('button', { name: '¶' }).click();
+  await expect(page.locator('.cm-highlightSpace').first()).toBeVisible();
+  await expect(page.locator('.cm-highlightTab')).toHaveCount(1);
+  await expect(page.locator('.cm-trailingSpace')).toHaveCount(1);
+  await expect(page.locator('.cm-line').first().locator('.cm-specialChar')).toHaveText('␍');
+  await expect(page.locator('.lantern-line-ending')).toHaveCount(2);
+  await page.keyboard.press('Alt+w');
+  await expect(page.locator('.cm-highlightSpace')).toHaveCount(0);
+});
+
+test('follows the system colour scheme', async ({ page, workspace }) => {
+  const document = await workspace.open('note.md', sample);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await show(page, document);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(13, 17, 23)');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+});
+
+test('refuses requests without the session token', async ({ page, workspace, request }) => {
+  const document = await workspace.open('note.md', sample);
+  const origin = new URL(document.address).origin;
+  expect((await request.get(`${origin}/`)).status()).toBe(401);
+  expect((await request.get(`${origin}/?token=wrong`)).status()).toBe(401);
+  expect((await request.get(`${origin}/api/socket`)).status()).toBe(401);
+  expect(
+    (await request.get(`${origin}/`, { headers: { Host: 'attacker.example' } })).status(),
+  ).toBe(403);
+
+  await show(page, document);
+  expect(page.url()).toBe(`${origin}/`);
+});

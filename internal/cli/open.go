@@ -1,0 +1,93 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os/exec"
+	"runtime"
+
+	"golang.org/x/sync/errgroup"
+
+	"github.com/nyactl/lantern/internal/configuration"
+	"github.com/nyactl/lantern/internal/server"
+	"github.com/nyactl/lantern/internal/session"
+	"github.com/nyactl/lantern/internal/web"
+)
+
+func open(ctx context.Context, env environment, arguments []string) error {
+	line := newCommandLine(env, "open", "[options] FILE")
+	editor := line.Bool("editor", false, "speak the editor protocol on standard input and output")
+	noBrowser := line.Bool("no-browser", false, "print the address instead of opening the browser")
+	port := line.Int("port", -1, "port to listen on (default: any free port)")
+	bindAddress := line.String("bind-address", "", "IP `address` to listen on (default: 127.0.0.1)")
+	positional, err := line.parse(arguments)
+	if err != nil {
+		return err
+	}
+	if len(positional) != 1 {
+		return line.fail("exactly one FILE is needed")
+	}
+
+	loaded, err := configuration.Load(line.configurationPath)
+	if err != nil {
+		return err
+	}
+	if *port >= 0 {
+		loaded.Server.Port = *port
+	}
+	if *bindAddress != "" {
+		loaded.Server.BindAddress = *bindAddress
+	}
+
+	documentSession, err := session.Open(positional[0], loaded, env.logger)
+	if err != nil {
+		return err
+	}
+	listening, err := server.Listen(server.Options{
+		Configuration: loaded,
+		Session:       documentSession,
+		Assets:        web.Assets(),
+		Logger:        env.logger,
+	})
+	if err != nil {
+		return err
+	}
+
+	group, ctx := errgroup.WithContext(ctx)
+	group.Go(func() error { return documentSession.Run(ctx) })
+	group.Go(func() error { return listening.Serve(ctx) })
+	if *editor {
+		group.Go(func() error {
+			if err := documentSession.ServeEditor(env.input, env.output, listening.Address()); err != nil {
+				return err
+			}
+			return errEditorClosed
+		})
+	} else {
+		fmt.Fprintln(env.output, listening.Address())
+	}
+	if loaded.Server.OpenBrowser && !*noBrowser {
+		if err := openBrowser(listening.Address()); err != nil {
+			env.logger.Warn("opening the browser failed; open the address by hand", "error", err)
+		}
+	}
+	if err := group.Wait(); !errors.Is(err, errEditorClosed) {
+		return err
+	}
+	return nil
+}
+
+// errEditorClosed ends the session when the editor closes its side of the
+// protocol: without the editor there is nothing left to keep in step.
+var errEditorClosed = errors.New("the editor closed the connection")
+
+func openBrowser(address string) error {
+	switch runtime.GOOS {
+	case "darwin":
+		return exec.Command("open", address).Start()
+	case "linux":
+		return exec.Command("xdg-open", address).Start()
+	}
+	return errors.New("no known way to open a browser on " + runtime.GOOS)
+}

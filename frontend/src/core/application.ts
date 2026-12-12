@@ -1,0 +1,399 @@
+/**
+ * Wires the core together once the server has said what document this is:
+ * editor, synchronisation, rendering, commands and the module registry.
+ */
+import { redo, undo } from '@codemirror/commands';
+import catalog from '@catalog/renderers.json';
+import { CommandRegistry } from './commands';
+import type { Configuration } from './configuration';
+import { connect, type Connection } from './connection';
+import {
+  cursorReporting,
+  followEditorViewport,
+  hideEditorCursor,
+  showEditorCursor,
+} from './editor-cursor';
+import { Editor } from './editor';
+import { livePreview, setDarkTheme } from './markdown/live-preview';
+import type { ModuleContext, ModuleManifest } from './modules/module';
+import { ModuleRegistry } from './modules/registry';
+import { protocolVersion, type ServerMessage, type SessionState, type Welcome } from './protocol';
+import { RenderService } from './rendering/render-service';
+import { serverApi } from './server-api';
+import { createShell, type Shell } from './shell/shell';
+import { Synchronizer, type SynchronizationStatus } from './synchronizer';
+import { followTheme } from './theme';
+
+/** The address the page loads an image of the document from. */
+export function imageAddress(source: string, remoteImages: boolean): string | null {
+  if (/^data:image\//i.test(source)) {
+    return source;
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(source) || source.startsWith('//')) {
+    return remoteImages && /^https?:/i.test(source) ? source : null;
+  }
+  if (source.startsWith('/')) {
+    return null;
+  }
+  const path = source.replace(/[?#].*$/, '');
+  try {
+    return `/files/${decodeURI(path).split('/').map(encodeURIComponent).join('/')}`;
+  } catch {
+    return null;
+  }
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+class Application {
+  private readonly shell: Shell;
+  private readonly editor: Editor;
+  private readonly synchronizer: Synchronizer;
+  private readonly commands: CommandRegistry;
+  private readonly registry: ModuleRegistry;
+  private readonly rendering: RenderService;
+  private readonly configuration: Configuration;
+  private readonly stateListeners = new Set<(state: SessionState) => void>();
+  private state: SessionState;
+  private connected = true;
+  private removeConflictBanner: (() => void) | null = null;
+  private removeDiskBanner: (() => void) | null = null;
+  private readonly stateItem: HTMLElement;
+
+  constructor(
+    shell: Shell,
+    private readonly connection: Connection,
+    welcome: Welcome,
+    manifests: readonly ModuleManifest[],
+  ) {
+    this.shell = shell;
+    this.configuration = welcome.configuration;
+    this.state = welcome.state;
+    const { document: description } = welcome;
+    window.document.title = `${description.name} · lantern`;
+
+    this.commands = new CommandRegistry((command, error) => {
+      shell.notify('error', `${command.title} failed: ${describe(error)}`);
+    });
+    this.registry = new ModuleRegistry(
+      manifests,
+      this.configuration,
+      description.kind,
+      (manifest) => this.contextFor(manifest, welcome),
+    );
+    const rendering = new RenderService({
+      configuration: this.configuration,
+      catalog: catalog,
+      provider: this.registry,
+      server: serverApi,
+    });
+    this.rendering = rendering;
+
+    const dark = followTheme(this.configuration.editor.theme, (isDark) => {
+      this.editor.setDark(isDark);
+      this.editor.view.dispatch({ effects: setDarkTheme.of(isDark) });
+    });
+
+    shell.editorParent.dataset.kind = description.kind;
+    this.editor = new Editor({
+      parent: shell.editorParent,
+      kind: description.kind,
+      extensions: [
+        description.kind === 'markdown'
+          ? livePreview(
+              {
+                rendererFor: (language) => rendering.rendererFor(language),
+                render: (request) => rendering.render(request),
+                imageAddress: (source) =>
+                  imageAddress(source, this.configuration.editor.remoteImages),
+              },
+              dark,
+            )
+          : [],
+        cursorReporting((line, column) => {
+          connection.send({ type: 'cursor', line, column });
+        }),
+      ],
+      localChange: () => {
+        this.synchronizer.localChange();
+      },
+    });
+    this.editor.setDark(dark);
+
+    this.synchronizer = new Synchronizer({
+      document: this.editor,
+      send: (message) => {
+        connection.send(message);
+      },
+      schedule: (task, milliseconds) => {
+        const timer = window.setTimeout(task, milliseconds);
+        return () => {
+          window.clearTimeout(timer);
+        };
+      },
+      statusChanged: (status) => {
+        this.synchronizationChanged(status);
+      },
+    });
+
+    const nameItem = shell.addStatusItem('left', 0).element;
+    nameItem.textContent = description.name;
+    nameItem.title = description.path;
+    nameItem.classList.add('lantern-status-name');
+    this.stateItem = shell.addStatusItem('left', 1).element;
+    this.stateItem.dataset.role = 'document-state';
+
+    this.registerCoreCommands();
+    for (const command of this.registry.commands()) {
+      this.commands.register(command);
+    }
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (this.commands.handleKey(event)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      },
+      true,
+    );
+
+    this.synchronizer.handle(welcome);
+    this.showState();
+    this.editor.view.focus();
+    performance.mark('lantern-document-shown');
+    window.document.documentElement.dataset.ready = 'document';
+
+    void this.registry.activateStartupModules().then((failures) => {
+      for (const failure of failures) {
+        shell.notify(
+          'error',
+          `The ${failure.manifest.title} module failed to start: ${describe(failure.error)}`,
+        );
+      }
+      window.document.documentElement.dataset.ready = 'modules';
+    });
+  }
+
+  receive(message: ServerMessage): void {
+    switch (message.type) {
+      case 'welcome':
+      case 'changed':
+      case 'editAccepted':
+      case 'editRejected':
+        if (message.type === 'welcome') {
+          this.setState(message.state);
+        }
+        this.synchronizer.handle(message);
+        break;
+      case 'state':
+        this.setState(message);
+        break;
+      case 'editorCursor':
+        showEditorCursor(
+          this.editor.view,
+          message.line,
+          this.configuration.editor.followEditorCursor,
+        );
+        break;
+      case 'editorViewport':
+        if (this.configuration.editor.followEditorScroll) {
+          followEditorViewport(this.editor.view, message.topLine);
+        }
+        break;
+      case 'notification':
+        this.shell.notify(message.level, message.message);
+        break;
+    }
+  }
+
+  setConnected(connected: boolean): void {
+    this.connected = connected;
+    this.showState();
+  }
+
+  private contextFor(manifest: ModuleManifest, welcome: Welcome): ModuleContext {
+    return {
+      options: this.configuration.modules[manifest.identifier]?.options ?? {},
+      configuration: this.configuration,
+      document: {
+        path: welcome.document.path,
+        name: welcome.document.name,
+        kind: welcome.document.kind,
+      },
+      editor: this.editor,
+      shell: this.shell,
+      commands: {
+        list: () => this.commands.list(),
+        run: (identifier) => this.commands.run(identifier),
+      },
+      rendering: {
+        catalog: catalog,
+        rendererFor: (language) => this.rendering.rendererFor(language),
+        render: (request) => this.rendering.render(request),
+        renderWith: (identifier, choice, request) =>
+          this.rendering.renderWith(identifier, choice, request),
+      },
+      session: {
+        state: () => this.state,
+        onStateChange: (listener) => {
+          this.stateListeners.add(listener);
+          return () => {
+            this.stateListeners.delete(listener);
+          };
+        },
+      },
+      server: serverApi,
+    };
+  }
+
+  private registerCoreCommands(): void {
+    this.commands.register({
+      identifier: 'document.save',
+      title: 'Save',
+      shortcut: 'Mod-s',
+      run: () => {
+        this.synchronizer.flush();
+        this.connection.send({ type: 'save', force: false });
+      },
+    });
+    this.commands.register({
+      identifier: 'document.undo',
+      title: 'Undo',
+      shortcut: 'Mod-z',
+      run: () => {
+        this.undoOrRedo('undo');
+      },
+    });
+    this.commands.register({
+      identifier: 'document.redo',
+      title: 'Redo',
+      shortcut: 'Mod-Shift-z',
+      run: () => {
+        this.undoOrRedo('redo');
+      },
+    });
+  }
+
+  /**
+   * With an editor attached, its undo history is the only one that knows
+   * every change, so undo and redo happen there and come back as changes.
+   */
+  private undoOrRedo(direction: 'undo' | 'redo'): void {
+    if (this.state.editorAttached) {
+      this.synchronizer.flush();
+      this.connection.send({ type: direction });
+    } else if (direction === 'undo') {
+      undo(this.editor.view);
+    } else {
+      redo(this.editor.view);
+    }
+  }
+
+  private setState(state: SessionState): void {
+    const detached = this.state.editorAttached && !state.editorAttached;
+    this.state = state;
+    if (detached) {
+      hideEditorCursor(this.editor.view);
+    }
+    this.showState();
+    for (const listener of this.stateListeners) {
+      listener(state);
+    }
+
+    if (state.diskConflict && this.removeDiskBanner === null) {
+      this.removeDiskBanner = this.shell.showBanner(
+        'The file changed on disk in a way that conflicts with the unsaved changes here.',
+        [
+          {
+            label: 'Overwrite the file',
+            run: () => {
+              this.connection.send({ type: 'save', force: true });
+            },
+          },
+          {
+            label: 'Load the file from disk',
+            run: () => {
+              this.connection.send({ type: 'reload' });
+            },
+          },
+        ],
+      );
+    } else if (!state.diskConflict && this.removeDiskBanner !== null) {
+      this.removeDiskBanner();
+      this.removeDiskBanner = null;
+    }
+  }
+
+  private synchronizationChanged(status: SynchronizationStatus): void {
+    this.showState();
+    if (status === 'conflict' && this.removeConflictBanner === null) {
+      const other = this.state.editorAttached ? 'in the editor' : 'outside this page';
+      this.removeConflictBanner = this.shell.showBanner(
+        `Your changes overlap with a change made ${other}. Nothing was overwritten.`,
+        [
+          {
+            label: 'Keep my changes',
+            run: () => {
+              this.synchronizer.resolveConflict('mine');
+            },
+          },
+          {
+            label: 'Discard my changes',
+            run: () => {
+              this.synchronizer.resolveConflict('theirs');
+            },
+          },
+        ],
+      );
+    } else if (status !== 'conflict' && this.removeConflictBanner !== null) {
+      this.removeConflictBanner();
+      this.removeConflictBanner = null;
+    }
+  }
+
+  private showState(): void {
+    let text: string;
+    if (!this.connected) {
+      text = 'disconnected';
+    } else if (this.synchronizer.status === 'conflict') {
+      text = 'conflict';
+    } else if (this.synchronizer.status === 'pending' || this.state.modified) {
+      text = 'unsaved';
+    } else {
+      text = 'saved';
+    }
+    this.stateItem.textContent = text;
+    this.stateItem.dataset.state = text;
+  }
+}
+
+/** Starts the page inside `root` with the modules of the build profile. */
+export function startApplication(root: HTMLElement, manifests: readonly ModuleManifest[]): void {
+  const shell = createShell(root);
+  let application: Application | null = null;
+  const connection = connect({
+    message(message) {
+      if (application !== null) {
+        application.receive(message);
+        return;
+      }
+      if (message.type !== 'welcome') {
+        return;
+      }
+      if (message.protocolVersion !== protocolVersion) {
+        shell.notify(
+          'error',
+          `This page speaks protocol version ${protocolVersion}, the server ${message.protocolVersion}. Reload the page.`,
+        );
+        return;
+      }
+      application = new Application(shell, connection, message, manifests);
+    },
+    connectivity(connected) {
+      application?.setConnected(connected);
+    },
+  });
+}
