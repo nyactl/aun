@@ -1,0 +1,16 @@
+.cm-editor.lantern-reading-mode .cm-content {
+  max-width: var(--lantern-reading-width);
+  margin: 0 auto;
+  font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+.cm-editor.lantern-focus-mode .cm-content > * {
+  opacity: 0.3;
+  transition: opacity 150ms;
+}
+
+.cm-editor.lantern-focus-mode .cm-content > .lantern-focus-active {
+  opacity: 1;
+}

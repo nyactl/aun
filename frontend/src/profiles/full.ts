@@ -1,12 +1,24 @@
 /** The full build: every module. */
 import type { ModuleManifest } from '../core/modules/module';
+import alertFolding from '../modules/alert-folding/manifest';
+import characterChecks from '../modules/character-checks/manifest';
+import codeBlocks from '../modules/code-blocks/manifest';
+import commandPalette from '../modules/command-palette/manifest';
+import diffView from '../modules/diff-view/manifest';
 import fileLanguage from '../modules/file-language/manifest';
 import graphviz from '../modules/graphviz/manifest';
+import hoverPreview from '../modules/hover-preview/manifest';
 import math from '../modules/math/manifest';
 import mermaid from '../modules/mermaid/manifest';
+import outline from '../modules/outline/manifest';
+import pasteMarkdown from '../modules/paste-markdown/manifest';
 import plantuml from '../modules/plantuml/manifest';
+import readingMode from '../modules/reading-mode/manifest';
+import taskToggle from '../modules/task-toggle/manifest';
 import versionComparison from '../modules/version-comparison/manifest';
+import vimMode from '../modules/vim-mode/manifest';
 import whitespace from '../modules/whitespace/manifest';
+import wordCount from '../modules/word-count/manifest';
 
 const manifests: readonly ModuleManifest[] = [
   mermaid,
@@ -15,7 +27,19 @@ const manifests: readonly ModuleManifest[] = [
   math,
   versionComparison,
   whitespace,
+  characterChecks,
   fileLanguage,
+  codeBlocks,
+  taskToggle,
+  alertFolding,
+  hoverPreview,
+  pasteMarkdown,
+  outline,
+  diffView,
+  readingMode,
+  vimMode,
+  commandPalette,
+  wordCount,
 ];
 
 export default manifests;

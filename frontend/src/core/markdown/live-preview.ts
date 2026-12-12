@@ -469,5 +469,18 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
     },
     provide: (self) => EditorView.decorations.from(self, (value) => value.decorations),
   });
-  return [field, EditorView.focusChangeEffect.of((_state, focusing) => setFocused.of(focusing))];
+  // The field follows the view's focus by asking the view after every
+  // update. A focus change effect is not enough: when focus leaves and
+  // returns within one task, the editor reports the stale value.
+  const followFocus = EditorView.updateListener.of(({ view }) => {
+    if (view.state.field(field).focused === view.hasFocus) {
+      return;
+    }
+    queueMicrotask(() => {
+      if (view.state.field(field, false)?.focused === !view.hasFocus) {
+        view.dispatch({ effects: setFocused.of(view.hasFocus) });
+      }
+    });
+  });
+  return [field, followFocus];
 }

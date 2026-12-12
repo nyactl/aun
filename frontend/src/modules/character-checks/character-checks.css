@@ -1,0 +1,12 @@
+.lantern-suspicious-character {
+  background: var(--attention-muted);
+  outline: 1px solid var(--attention);
+  border-radius: 2px;
+  /* Zero-width characters would otherwise show no mark at all. */
+  padding: 0 2px;
+}
+
+.lantern-character-findings,
+.lantern-status-warning {
+  color: var(--attention);
+}

@@ -103,6 +103,7 @@ func (server *Server) routes() http.Handler {
 	if server.options.Session != nil {
 		mux.Handle("GET /api/socket", server.authenticated(http.HandlerFunc(server.socket)))
 		mux.Handle("GET /files/", server.authenticated(http.HandlerFunc(server.documentFile)))
+		server.historyRoutes(mux)
 	}
 	return server.localOnly(mux)
 }

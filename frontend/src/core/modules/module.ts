@@ -42,6 +42,12 @@ export interface ModuleManifest {
   /** Whether the module is on unless the configuration says otherwise. */
   readonly enabledByDefault: boolean;
   readonly commands: readonly CommandDeclaration[];
+  /**
+   * The name of a boolean option of the module. When the configuration sets
+   * it, the module is loaded at startup whatever its activation, so that a
+   * module that normally waits for its command can start switched on.
+   */
+  readonly startupOption?: string;
   /** Identifiers of the catalog renderers the module implements. */
   readonly renderers: readonly string[];
   /** Imports the implementation chunk. */

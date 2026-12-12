@@ -1,0 +1,43 @@
+.lantern-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.lantern-palette-input {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.lantern-palette-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  max-height: 50vh;
+}
+
+.lantern-palette-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lantern-palette-item[aria-selected='true'],
+.lantern-palette-item:hover {
+  background: var(--accent-muted);
+}
+
+.lantern-palette-item kbd {
+  color: var(--foreground-muted);
+  font: 12px var(--font-code);
+  white-space: nowrap;
+}

@@ -1,0 +1,53 @@
+.lantern-outline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lantern-outline-item {
+  display: flex;
+  align-items: baseline;
+  padding-left: calc((var(--lantern-outline-level) - 1) * 12px);
+  border-radius: 6px;
+}
+
+.lantern-outline-item[aria-current] {
+  background: var(--accent-muted);
+}
+
+.lantern-outline-fold,
+.lantern-outline-link {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lantern-outline-fold {
+  width: 20px;
+  padding: 0;
+  color: var(--foreground-muted);
+}
+
+.lantern-outline-fold:disabled {
+  visibility: hidden;
+}
+
+.lantern-outline-link {
+  flex: 1;
+  padding: 3px 4px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lantern-outline-link:hover {
+  color: var(--accent);
+}
+
+.lantern-outline-empty {
+  color: var(--foreground-muted);
+  padding: 4px;
+}

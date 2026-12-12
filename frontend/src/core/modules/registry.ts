@@ -17,7 +17,7 @@ export class ModuleRegistry implements RendererProvider {
 
   constructor(
     manifests: readonly ModuleManifest[],
-    configuration: Configuration,
+    private readonly configuration: Configuration,
     documentKind: DocumentKind,
     private readonly contextFor: (manifest: ModuleManifest) => ModuleContext,
   ) {
@@ -61,7 +61,9 @@ export class ModuleRegistry implements RendererProvider {
 
   /** Starts every module that activates at startup; returns the failures. */
   async activateStartupModules(): Promise<{ manifest: ModuleManifest; error: unknown }[]> {
-    const startup = this.enabledModules().filter((manifest) => manifest.activation === 'startup');
+    const startup = this.enabledModules().filter(
+      (manifest) => manifest.activation === 'startup' || this.startsSwitchedOn(manifest),
+    );
     const results = await Promise.allSettled(
       startup.map((manifest) => this.activate(manifest.identifier)),
     );
@@ -71,6 +73,13 @@ export class ModuleRegistry implements RendererProvider {
         ? [{ manifest, error: result.reason as unknown }]
         : [];
     });
+  }
+
+  private startsSwitchedOn(manifest: ModuleManifest): boolean {
+    return (
+      manifest.startupOption !== undefined &&
+      this.configuration.modules[manifest.identifier]?.options[manifest.startupOption] === true
+    );
   }
 
   /** The commands of all enabled modules; running one loads its module. */

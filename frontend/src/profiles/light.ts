@@ -1,10 +1,39 @@
-/** The light build: the core, the small modules and the renderers most files need. */
+/**
+ * The light build: the core, the small modules and the renderers most files
+ * need. It leaves out PlantUML and Graphviz, which are the largest parts of
+ * the full build, the version comparison, the diff view and the Vim mode.
+ */
 import type { ModuleManifest } from '../core/modules/module';
+import alertFolding from '../modules/alert-folding/manifest';
+import characterChecks from '../modules/character-checks/manifest';
+import codeBlocks from '../modules/code-blocks/manifest';
+import commandPalette from '../modules/command-palette/manifest';
 import fileLanguage from '../modules/file-language/manifest';
+import hoverPreview from '../modules/hover-preview/manifest';
 import math from '../modules/math/manifest';
 import mermaid from '../modules/mermaid/manifest';
+import outline from '../modules/outline/manifest';
+import pasteMarkdown from '../modules/paste-markdown/manifest';
+import readingMode from '../modules/reading-mode/manifest';
+import taskToggle from '../modules/task-toggle/manifest';
 import whitespace from '../modules/whitespace/manifest';
+import wordCount from '../modules/word-count/manifest';
 
-const manifests: readonly ModuleManifest[] = [mermaid, math, whitespace, fileLanguage];
+const manifests: readonly ModuleManifest[] = [
+  mermaid,
+  math,
+  whitespace,
+  characterChecks,
+  fileLanguage,
+  codeBlocks,
+  taskToggle,
+  alertFolding,
+  hoverPreview,
+  pasteMarkdown,
+  outline,
+  readingMode,
+  commandPalette,
+  wordCount,
+];
 
 export default manifests;

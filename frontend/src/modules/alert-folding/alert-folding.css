@@ -1,0 +1,12 @@
+.lantern-alert-fold {
+  float: right;
+  border: 0;
+  background: none;
+  color: var(--foreground-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lantern-alert-fold:hover {
+  color: var(--foreground);
+}

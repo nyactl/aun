@@ -1,0 +1,18 @@
+.lantern-code-copy {
+  float: right;
+  margin: -2px 0 0 8px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground-muted);
+  font: 12px/20px var(--font-prose);
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.lantern-code-copy:hover,
+.lantern-code-copy:focus-visible {
+  opacity: 1;
+  color: var(--foreground);
+}
