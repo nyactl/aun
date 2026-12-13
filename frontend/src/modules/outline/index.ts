@@ -75,6 +75,7 @@ const outline: ModuleFactory = (context) => {
           view.dispatch({
             selection: { anchor: heading.from },
             effects: EditorView.scrollIntoView(heading.from, { y: 'start', yMargin: 16 }),
+            userEvent: 'select',
           });
           view.focus();
         });

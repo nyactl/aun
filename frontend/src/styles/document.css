@@ -114,12 +114,14 @@
 }
 
 /*
- * Diagrams and tables may be wider than a line of text is good to read.
- * They grow out of the column into the room beside it: diagrams to both
- * sides, tables to the right, so that they still start where the text does.
+ * Diagrams, tables and code may be wider than a line of text is good to
+ * read. They grow out of the column into the room beside it: diagrams to
+ * both sides, tables and code to the right, so that they still start where
+ * the text does.
  */
 .aun-rendered-block,
-.aun-table {
+.aun-table,
+.cm-line.aun-code {
   --room-beside: max(0px, (min(100cqw, 1000px) - 100%) / 2);
 }
 .aun-rendered-block {
@@ -280,13 +282,41 @@
   color: var(--accent);
 }
 
+/*
+ * Markup at the start of a line that only shows while the cursor is in the
+ * line: "## ", "> " and "- [ ]". It hangs in the margin to the left, so the
+ * text of the line stays where it is. The box is as wide as its characters
+ * and is pulled back by the same width, which the monospace font makes exact.
+ */
+.aun-hanging-mark {
+  display: inline-block;
+  width: calc(var(--characters) * 1ch);
+  margin-left: calc(var(--characters) * -1ch);
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: pre;
+  color: var(--foreground-muted);
+}
+
 /* The mark and the bullet that stands for it take the same room, so the
    text of a list line stays where it is when the cursor shows the mark. */
 .aun-list-mark {
+  color: var(--foreground-muted);
+}
+
+.aun-list-mark-unordered,
+.aun-bullet {
   display: inline-block;
-  min-width: 0.6em;
+  width: 0.6em;
   text-align: center;
   color: var(--foreground-muted);
+}
+
+/* The bullet stands inside the mark's box when both decorations nest. */
+.aun-list-mark-unordered .aun-bullet {
+  width: auto;
 }
 
 .aun-task-checkbox {
@@ -346,6 +376,21 @@
   margin: 0 32px;
   padding: 0 16px;
 }
+/*
+ * A code block is as wide as its longest line needs, which the preview
+ * counts in columns: at least the column of text, at most the room to the
+ * right of it. Only lines longer than that wrap. 96px are the margins and
+ * the padding of a line of code; the one column more keeps a line that fits
+ * exactly from wrapping on a rounding difference.
+ */
+.aun-editor[data-kind='markdown'] .cm-line.aun-code {
+  --code-growth: clamp(
+    0px,
+    (var(--code-columns, 0) + 1) * 1ch + 96px - 100%,
+    min(2 * var(--room-beside), (100cqw - 100%) / 2)
+  );
+  margin-right: calc(32px - var(--code-growth));
+}
 .cm-editor .cm-line.aun-code-first {
   border-radius: 6px 6px 0 0;
   padding-top: 8px;
@@ -356,6 +401,10 @@
 }
 .cm-editor .cm-line.aun-code-first.aun-code-last {
   border-radius: 6px;
+}
+/* The fences of a block the cursor is not in: out of sight, but still there. */
+.aun-code-fence-hidden {
+  visibility: hidden;
 }
 .aun-code-fence,
 .aun-code-information {
@@ -410,6 +459,14 @@
   overflow: auto;
   cursor: text;
 }
+/* The cursor is at the block: Enter shows its source. */
+.aun-rendered-block.aun-block-selected,
+.aun-table.aun-block-selected table {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
 .aun-rendered-block[data-state='rendering']::before {
   content: 'Rendering…';
   color: var(--foreground-muted);

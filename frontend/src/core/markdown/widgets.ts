@@ -1,3 +1,4 @@
+import { StateEffect } from '@codemirror/state';
 import { WidgetType, type EditorView } from '@codemirror/view';
 import type { RenderOutcome, RenderRequest } from '../rendering/renderer';
 import { renderTable } from './inline-renderer';
@@ -17,18 +18,32 @@ const renderDelayMilliseconds = 300;
 interface RenderProgress {
   token: number;
   timer: number | undefined;
+  /** What the element shows or is about to show: source and theme. */
+  shown: string;
 }
 
 const progress = new WeakMap<HTMLElement, RenderProgress>();
 
-/** Puts the cursor where the widget's source is, which reveals the source. */
-function revealSourceOnClick(element: HTMLElement, view: EditorView): void {
+/**
+ * Shows the source of the table, diagram or formula the cursor is at, or
+ * puts its rendered form back in the place of the source.
+ */
+export const openBlock = StateEffect.define<boolean>();
+
+const selectedClass = 'aun-block-selected';
+
+/** Puts the cursor where the widget's source is and shows that source. */
+function showSourceOnClick(element: HTMLElement, view: EditorView): void {
   element.addEventListener('mousedown', (event) => {
     if (event.target instanceof Element && event.target.closest('a, button, input') !== null) {
       return;
     }
     event.preventDefault();
-    view.dispatch({ selection: { anchor: view.posAtDOM(element) }, userEvent: 'select.pointer' });
+    view.dispatch({
+      selection: { anchor: view.posAtDOM(element) },
+      effects: openBlock.of(true),
+      userEvent: 'select.pointer',
+    });
     view.focus();
   });
 }
@@ -69,12 +84,15 @@ export class RenderedWidget extends WidgetType {
     private readonly renderable: Renderable,
     private readonly dark: boolean,
     private readonly services: PreviewServices,
+    /** Whether the cursor is at the block, so that Enter shows its source. */
+    private readonly selected = false,
   ) {
     super();
   }
 
   override eq(other: RenderedWidget): boolean {
     return (
+      this.selected === other.selected &&
       this.renderable.language === other.renderable.language &&
       this.renderable.source === other.renderable.source &&
       this.renderable.inline === other.renderable.inline &&
@@ -92,7 +110,8 @@ export class RenderedWidget extends WidgetType {
     element.className = `aun-rendered aun-rendered-${this.renderable.inline ? 'inline' : 'block'}`;
     element.dataset.language = this.renderable.language;
     element.dataset.state = 'rendering';
-    revealSourceOnClick(element, view);
+    element.classList.toggle(selectedClass, this.selected);
+    showSourceOnClick(element, view);
     this.fill(element, view, 0);
     return element;
   }
@@ -105,7 +124,10 @@ export class RenderedWidget extends WidgetType {
     ) {
       return false;
     }
-    this.fill(element, view, renderDelayMilliseconds);
+    element.classList.toggle(selectedClass, this.selected);
+    if (progress.get(element)?.shown !== this.shown) {
+      this.fill(element, view, renderDelayMilliseconds);
+    }
     return true;
   }
 
@@ -121,9 +143,14 @@ export class RenderedWidget extends WidgetType {
     return true;
   }
 
+  private get shown(): string {
+    return `${this.dark ? 'dark' : 'light'}\u0000${this.renderable.source}`;
+  }
+
   private fill(element: HTMLElement, view: EditorView, delayMilliseconds: number): void {
-    const state = progress.get(element) ?? { token: 0, timer: undefined };
+    const state = progress.get(element) ?? { token: 0, timer: undefined, shown: '' };
     progress.set(element, state);
+    state.shown = this.shown;
     const token = ++state.token;
     window.clearTimeout(state.timer);
     const render = (): void => {
@@ -150,19 +177,23 @@ export class RenderedWidget extends WidgetType {
 }
 
 export class TableWidget extends WidgetType {
-  constructor(private readonly source: string) {
+  constructor(
+    private readonly source: string,
+    private readonly selected = false,
+  ) {
     super();
   }
 
   override eq(other: TableWidget): boolean {
-    return this.source === other.source;
+    return this.source === other.source && this.selected === other.selected;
   }
 
   override toDOM(view: EditorView): HTMLElement {
     const wrapper = document.createElement('div');
     wrapper.className = 'aun-table';
+    wrapper.classList.toggle(selectedClass, this.selected);
     wrapper.append(renderTable(this.source));
-    revealSourceOnClick(wrapper, view);
+    showSourceOnClick(wrapper, view);
     return wrapper;
   }
 
@@ -198,7 +229,7 @@ export class ImageWidget extends WidgetType {
       });
       wrapper.append(image);
     }
-    revealSourceOnClick(wrapper, view);
+    showSourceOnClick(wrapper, view);
     return wrapper;
   }
 
@@ -212,6 +243,8 @@ export class SymbolWidget extends WidgetType {
   constructor(
     private readonly className: string,
     private readonly text: string,
+    /** Whether a click on it puts the cursor there, which shows the markup. */
+    private readonly clickable = false,
   ) {
     super();
   }
@@ -225,6 +258,10 @@ export class SymbolWidget extends WidgetType {
     element.className = this.className;
     element.textContent = this.text;
     return element;
+  }
+
+  override ignoreEvent(): boolean {
+    return !this.clickable;
   }
 }
 

@@ -10,6 +10,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
+import { fenceLanguage } from '../../core/markdown/renderables';
 import type { ModuleFactory } from '../../core/modules/module';
 import './code-blocks.css';
 
@@ -62,12 +63,25 @@ async function copy(view: EditorView, position: number): Promise<boolean> {
   return true;
 }
 
-class CopyButton extends WidgetType {
-  override eq(): boolean {
-    return true;
+/** The language of the block as a label, and the button that copies its code. */
+class CodeTools extends WidgetType {
+  constructor(private readonly language: string) {
+    super();
+  }
+
+  override eq(other: CodeTools): boolean {
+    return this.language === other.language;
   }
 
   override toDOM(view: EditorView): HTMLElement {
+    const tools = document.createElement('span');
+    tools.className = 'aun-code-tools';
+    if (this.language !== '') {
+      const label = document.createElement('span');
+      label.className = 'aun-code-language';
+      label.textContent = this.language;
+      tools.append(label);
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'aun-code-copy';
@@ -84,7 +98,8 @@ class CopyButton extends WidgetType {
         }, copiedMilliseconds);
       });
     });
-    return button;
+    tools.append(button);
+    return tools;
   }
 
   override ignoreEvent(): boolean {
@@ -92,30 +107,39 @@ class CopyButton extends WidgetType {
   }
 }
 
-const copyButton = Decoration.widget({ widget: new CopyButton(), side: 1 });
-
-function buttons(view: EditorView): DecorationSet {
+function tools(view: EditorView): DecorationSet {
+  const { doc } = view.state;
   const ranges: Range<Decoration>[] = [];
   for (const visible of view.visibleRanges) {
     syntaxTree(view.state).iterate({
       from: visible.from,
       to: visible.to,
       enter(node) {
-        if (node.name === 'FencedCode') {
-          ranges.push(copyButton.range(view.state.doc.lineAt(node.from).to));
+        if (node.name !== 'FencedCode') {
+          return;
         }
+        const information = node.node.getChild('CodeInfo');
+        const language =
+          information === null
+            ? ''
+            : fenceLanguage(doc.sliceString(information.from, information.to));
+        ranges.push(
+          Decoration.widget({ widget: new CodeTools(language), side: 1 }).range(
+            doc.lineAt(node.from).to,
+          ),
+        );
       },
     });
   }
   return Decoration.set(ranges, true);
 }
 
-const copyButtons = ViewPlugin.fromClass(
+const codeTools = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
 
     constructor(view: EditorView) {
-      this.decorations = buttons(view);
+      this.decorations = tools(view);
     }
 
     update(update: ViewUpdate): void {
@@ -124,7 +148,7 @@ const copyButtons = ViewPlugin.fromClass(
         update.viewportChanged ||
         syntaxTree(update.state) !== syntaxTree(update.startState)
       ) {
-        this.decorations = buttons(update.view);
+        this.decorations = tools(update.view);
       }
     }
   },
@@ -135,7 +159,7 @@ const codeBlocks: ModuleFactory = (context) => {
   context.editor.setCodeLanguages((information) =>
     LanguageDescription.matchLanguageName(languages, information.split(/[\s,{]/)[0] ?? '', true),
   );
-  context.editor.addExtension(copyButtons);
+  context.editor.addExtension(codeTools);
   return {
     commands: {
       'code-blocks.copy': async () => {

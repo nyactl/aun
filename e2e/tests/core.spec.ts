@@ -16,11 +16,61 @@ test('shows a Markdown file rendered and hides the markup', async ({ page, works
   await expect(page).toHaveTitle('note.md · aun');
 });
 
+test('opens ready for typing but reveals no source before a key or a click', async ({
+  page,
+  workspace,
+}) => {
+  const document = await workspace.open('note.md', sample);
+  await show(page, document);
+  const heading = page.locator('.cm-line.aun-heading-1');
+  await expect(page.locator('.cm-content')).toBeFocused();
+  await expect(heading).toHaveText('Title');
+
+  // A shortcut is no reason to show source either.
+  await page.keyboard.press('Alt+t');
+  await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
+  await expect(heading).toHaveText('Title');
+
+  await page.keyboard.press('End');
+  await expect(heading).toHaveText('# Title');
+  await page.keyboard.type('!');
+  await expect(heading).toHaveText('# Title!');
+});
+
 test('reveals the source of the line the cursor is on', async ({ page, workspace }) => {
   const document = await workspace.open('note.md', sample);
   await show(page, document);
   await page.locator('.cm-line.aun-heading-1').click();
   await expect(page.locator('.cm-line.aun-heading-1')).toHaveText('# Title');
+});
+
+test('numbers footnotes in the order of their first reference', async ({ page, workspace }) => {
+  const text = [
+    'First[^tide], second[^moon] and the first again[^tide].',
+    '',
+    '[^moon]: About the moon.',
+    '[^tide]: About the tide.',
+    '[^unused]: Never referenced.',
+    '',
+  ].join('\n');
+  const document = await workspace.open('note.md', text);
+  await show(page, document);
+  const references = page.locator('.aun-footnote-reference');
+  const definitions = page.locator('.cm-line.aun-footnote-definition');
+  await expect(references).toHaveText(['1', '2', '1']);
+  await expect(definitions).toHaveText([
+    '2. About the moon.',
+    '1. About the tide.',
+    '[^unused]: Never referenced.',
+  ]);
+
+  // The label is the source, and it shows where the cursor is.
+  await references.nth(1).click();
+  await expect(references).toHaveText(['1', '[^moon]', '1']);
+  await definitions.first().click();
+  await expect(references).toHaveText(['1', '2', '1']);
+  await expect(definitions.first()).toHaveText('[^moon]: About the moon.');
+  expect(await document.read()).toBe(text);
 });
 
 test('saves an edit and leaves every other byte of the file alone', async ({ page, workspace }) => {

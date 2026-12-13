@@ -1,12 +1,24 @@
-.aun-code-copy {
+.aun-code-tools {
   float: right;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: -2px 0 0 8px;
+  font: 12px/20px var(--font-prose);
+  user-select: none;
+}
+
+.aun-code-language {
+  color: var(--foreground-muted);
+}
+
+.aun-code-copy {
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--background);
   color: var(--foreground-muted);
-  font: 12px/20px var(--font-prose);
+  font: inherit;
   cursor: pointer;
   opacity: 0.6;
 }

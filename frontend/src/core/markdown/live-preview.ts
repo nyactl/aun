@@ -2,17 +2,24 @@
  * The live preview: the document stays the Markdown source, and this
  * extension only decorates it. Markup is hidden and replaced by its rendered
  * form except where the cursor is, so the text under the cursor is always
- * the real source. Nothing here ever changes the document.
+ * the real source. Tables, diagrams and formulas are the exception: the
+ * cursor passes them as one unit, and their source shows on Enter or a
+ * click and goes again on Escape or when the cursor leaves. Nothing here
+ * ever changes the document.
  */
 import { syntaxTree } from '@codemirror/language';
 import {
+  EditorSelection,
+  Prec,
+  countColumn,
   StateEffect,
   StateField,
+  Transaction,
   type EditorState,
   type Extension,
   type Range,
 } from '@codemirror/state';
-import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
+import { Decoration, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import type { SyntaxNode, SyntaxNodeRef } from '@lezer/common';
 import { renderableAt, type Renderable } from './renderables';
 import {
@@ -21,6 +28,7 @@ import {
   RenderedWidget,
   SymbolWidget,
   TableWidget,
+  openBlock,
   type PreviewServices,
 } from './widgets';
 
@@ -29,10 +37,30 @@ export const setDarkTheme = StateEffect.define<boolean>();
 
 const setFocused = StateEffect.define<boolean>();
 
+const engage = StateEffect.define();
+
 interface PreviewState {
   readonly focused: boolean;
+  /**
+   * Whether a key was pressed, the document was clicked or a place in it
+   * was chosen since the page opened. Before that the cursor is where the
+   * editor put it, not where the reader did, so it reveals nothing.
+   */
+  readonly engaged: boolean;
   readonly dark: boolean;
   readonly decorations: DecorationSet;
+  /**
+   * The tables, diagrams and formulas that stand in the place of their
+   * source. The cursor moves over each as one unit.
+   */
+  readonly closedBlocks: DecorationSet;
+  /** The extent of the block whose source is shown, if the cursor is in one. */
+  readonly open: Extent | null;
+}
+
+interface Extent {
+  readonly from: number;
+  readonly to: number;
 }
 
 const alertTitles: Readonly<Record<string, string>> = {
@@ -71,19 +99,37 @@ const hidden = Decoration.replace({});
 
 class Builder {
   readonly ranges: Range<Decoration>[] = [];
+  readonly closedBlocks: Range<Decoration>[] = [];
+  open: Extent | null = null;
+  private readonly hanging: Extent[] = [];
+  /** The number of each footnote, by its label: the order of first reference. */
+  private readonly footnoteNumbers = new Map<string, number>();
+  private readonly footnoteLabels: Extent[] = [];
 
   constructor(
     private readonly state: EditorState,
-    private readonly focused: boolean,
+    /** Whether markup at the cursor is shown as source at all right now. */
+    private readonly revealing: boolean,
     private readonly dark: boolean,
     private readonly services: PreviewServices,
+    /** Whether the block at the cursor shows its source. */
+    private readonly showBlockSource: boolean,
   ) {}
 
   /** Whether the cursor or a selection is within or next to the range. */
   private touched(from: number, to: number): boolean {
     return (
-      this.focused &&
+      this.revealing &&
       this.state.selection.ranges.some((range) => range.from <= to && range.to >= from)
+    );
+  }
+
+  /** Whether an end of a selection lies between the two positions. */
+  private endInside(from: number, to: number): boolean {
+    const inside = (position: number): boolean => position > from && position < to;
+    return (
+      this.revealing &&
+      this.state.selection.ranges.some((range) => inside(range.head) || inside(range.anchor))
     );
   }
 
@@ -115,6 +161,76 @@ class Builder {
           to,
         ),
       );
+    }
+  }
+
+  /**
+   * Shows the markup at the start of a line the cursor is in without moving
+   * the text of the line: it hangs in the margin to the left of the text.
+   */
+  private hang(from: number, to: number): void {
+    if (to > from) {
+      this.hanging.push({ from, to });
+    }
+  }
+
+  /** A reference shows as the footnote's number; its label shows with the cursor there. */
+  private footnoteReference(node: SyntaxNodeRef): void {
+    const label = this.slice(node).slice(2, -1);
+    const number = this.footnoteNumbers.get(label) ?? this.footnoteNumbers.size + 1;
+    this.footnoteNumbers.set(label, number);
+    if (this.touched(node.from, node.to)) {
+      this.mark(node.from, node.to, 'aun-footnote-reference');
+    } else {
+      this.ranges.push(
+        Decoration.replace({
+          widget: new SymbolWidget('aun-footnote-reference', String(number), true),
+        }).range(node.from, node.to),
+      );
+    }
+  }
+
+  /**
+   * Adds what is only known once the whole document was seen: the numbers
+   * in front of footnote texts, which may stand before their reference, and
+   * the hanging marks, where markup that follows other markup directly
+   * hangs as one piece.
+   */
+  finish(): void {
+    for (const label of this.footnoteLabels) {
+      const number = this.footnoteNumbers.get(
+        this.state.doc.sliceString(label.from + 2, label.to - 2),
+      );
+      if (number !== undefined && !this.lineTouched(label.from)) {
+        this.ranges.push(
+          Decoration.replace({
+            widget: new SymbolWidget('aun-footnote-label', `${number}.`),
+          }).range(label.from, label.to),
+        );
+      }
+    }
+    this.hanging.sort((a, b) => a.from - b.from);
+    let piece: { from: number; to: number } | null = null;
+    const add = (extent: Extent): void => {
+      this.ranges.push(
+        Decoration.mark({
+          class: 'aun-hanging-mark',
+          attributes: { style: `--characters: ${extent.to - extent.from}` },
+        }).range(extent.from, extent.to),
+      );
+    };
+    for (const extent of this.hanging) {
+      if (piece !== null && extent.from <= piece.to) {
+        piece.to = Math.max(piece.to, extent.to);
+        continue;
+      }
+      if (piece !== null) {
+        add(piece);
+      }
+      piece = { ...extent };
+    }
+    if (piece !== null) {
+      add(piece);
     }
   }
 
@@ -185,11 +301,15 @@ class Builder {
       case 'Blockquote':
         this.blockquote(node);
         return true;
-      case 'QuoteMark':
-        if (!this.lineTouched(node.from)) {
-          this.hide(node.from, Math.min(node.to + 1, this.afterSpaces(node.to)));
+      case 'QuoteMark': {
+        const end = Math.min(node.to + 1, this.afterSpaces(node.to));
+        if (this.lineTouched(node.from)) {
+          this.hang(node.from, end);
+        } else {
+          this.hide(node.from, end);
         }
         return false;
+      }
       case 'ListMark':
         this.listMark(node);
         return false;
@@ -219,15 +339,14 @@ class Builder {
         this.bareAddress(node);
         return false;
       case 'FootnoteReference':
-        this.mark(node.from, node.to, 'aun-footnote-reference', {
-          'data-footnote': this.slice(node).slice(2, -1),
-        });
+        this.footnoteReference(node);
         return false;
       case 'FootnoteDefinition':
         this.lineClass(node.from, 'aun-footnote-definition');
         return true;
       case 'FootnoteLabel':
         this.mark(node.from, node.to, 'aun-footnote-label');
+        this.footnoteLabels.push({ from: node.from, to: node.to });
         return false;
       case 'AbbreviationDefinition':
         this.lineClass(node.from, 'aun-abbreviation-definition');
@@ -249,11 +368,17 @@ class Builder {
     this.eachLine(node.from, node.to, (lineStart) => {
       this.lineClass(lineStart, `aun-heading aun-heading-${level}`);
     });
-    if (node.name.startsWith('Setext') || this.lineTouched(node.from)) {
+    if (node.name.startsWith('Setext')) {
       return;
     }
     const marks = node.node.getChildren('HeaderMark');
     const [opening, closing] = marks;
+    if (this.lineTouched(node.from)) {
+      if (opening !== undefined) {
+        this.hang(opening.from, this.afterSpaces(opening.to));
+      }
+      return;
+    }
     if (opening !== undefined) {
       this.hide(opening.from, this.afterSpaces(opening.to));
     }
@@ -262,11 +387,41 @@ class Builder {
     }
   }
 
+  /**
+   * Styles the lines of a code block. The fences of a block that fills
+   * whole lines are invisible while the cursor is outside it. Their lines
+   * stay, so that nothing moves when the cursor comes: a click into the code
+   * lands on the line it aimed at. Every line says how many columns the
+   * longest one has, so the style sheet can let the block grow into the
+   * room beside the text instead of wrapping.
+   */
   private codeBlock(node: SyntaxNodeRef): void {
-    this.eachLine(node.from, node.to, (lineStart, index) => {
-      this.lineClass(lineStart, index === 0 ? 'aun-code aun-code-first' : 'aun-code');
-    });
-    this.lineClass(node.to, 'aun-code-last');
+    const { doc } = this.state;
+    const first = doc.lineAt(node.from);
+    const last = doc.lineAt(node.to);
+    const closing = node.node.getChildren('CodeMark')[1];
+    const fencesHidden =
+      node.name === 'FencedCode' &&
+      first.text.slice(0, node.from - first.from).trim() === '' &&
+      closing !== undefined &&
+      closing.from >= last.from &&
+      !this.touched(first.from, last.to);
+    let columns = 0;
+    for (let number = first.number; number <= last.number; number++) {
+      columns = Math.max(columns, countColumn(doc.line(number).text, this.state.tabSize));
+    }
+    for (let number = first.number; number <= last.number; number++) {
+      this.ranges.push(
+        Decoration.line({
+          class: `aun-code${number === first.number ? ' aun-code-first' : ''}${number === last.number ? ' aun-code-last' : ''}`,
+          attributes: { style: `--code-columns: ${columns}` },
+        }).range(doc.line(number).from),
+      );
+    }
+    if (fencesHidden) {
+      this.mark(first.from, first.to, 'aun-code-fence-hidden');
+      this.mark(last.from, last.to, 'aun-code-fence-hidden');
+    }
     const information = node.node.getChild('CodeInfo');
     if (information !== null) {
       this.mark(information.from, information.to, 'aun-code-information');
@@ -302,14 +457,24 @@ class Builder {
   private listMark(node: SyntaxNodeRef): void {
     const item = node.node.parent;
     const ordered = item?.parent?.name === 'OrderedList';
-    this.mark(node.from, node.to, 'aun-list-mark');
-    if (ordered || this.lineTouched(node.from)) {
+    const task = item?.getChild('Task') ?? null;
+    const touched = this.lineTouched(node.from);
+    if (task !== null && !ordered) {
+      // The box stands for the mark and the marker; with the cursor in the
+      // line both hang in the margin and the box stays where it is.
+      if (touched) {
+        this.hang(node.from, this.afterSpaces(node.to));
+      } else {
+        this.hide(node.from, this.afterSpaces(node.to));
+      }
       return;
     }
-    const isTask = item?.getChild('Task') !== null && item?.getChild('Task') !== undefined;
-    if (isTask) {
-      this.hide(node.from, this.afterSpaces(node.to));
-    } else {
+    this.mark(
+      node.from,
+      node.to,
+      ordered ? 'aun-list-mark' : 'aun-list-mark aun-list-mark-unordered',
+    );
+    if (!ordered && !touched) {
       this.ranges.push(
         Decoration.replace({ widget: new SymbolWidget('aun-bullet', '•') }).range(
           node.from,
@@ -327,22 +492,29 @@ class Builder {
         this.mark(node.to, task.to, 'aun-task-done');
       }
     }
-    if (!this.touched(node.from, node.to)) {
-      this.ranges.push(
-        Decoration.replace({ widget: new CheckboxWidget(checked) }).range(node.from, node.to),
-      );
+    const box = new CheckboxWidget(checked);
+    // After a number there is no margin to hang in: the number stays in the line.
+    const numbered = node.node.parent?.parent?.parent?.name === 'OrderedList';
+    if (numbered ? this.touched(node.from, node.to) : this.lineTouched(node.from)) {
+      if (!numbered) {
+        this.hang(node.from, node.to);
+        this.ranges.push(Decoration.widget({ widget: box, side: 1 }).range(node.to));
+      }
+    } else {
+      this.ranges.push(Decoration.replace({ widget: box }).range(node.from, node.to));
     }
   }
 
   /**
    * Adds a block widget for a construct that is shown rendered. A construct
-   * that fills whole lines is replaced while the cursor is elsewhere; one
-   * that shares its lines with other markup (inside a list or a quote) or
-   * that the cursor is in keeps its source and gets the widget below it.
+   * that fills whole lines stands in the place of its source, also while the
+   * cursor is at it, until the source is asked for. One that shares its
+   * lines with other markup (inside a list or a quote) or whose source was
+   * asked for keeps the source and gets the widget below it.
    */
   private block(
     node: SyntaxNodeRef,
-    widget: RenderedWidget | TableWidget,
+    widget: (selected: boolean) => RenderedWidget | TableWidget,
     sourceClass: string,
   ): void {
     const { doc } = this.state;
@@ -350,27 +522,43 @@ class Builder {
     const lastLine = doc.lineAt(node.to);
     const wholeLines =
       firstLine.text.slice(0, node.from - firstLine.from).trim() === '' && lastLine.to === node.to;
-    if (wholeLines && !this.touched(firstLine.from, lastLine.to)) {
-      this.ranges.push(
-        Decoration.replace({ widget, block: true }).range(firstLine.from, lastLine.to),
+    const touched = this.touched(firstLine.from, lastLine.to);
+    // A cursor that got into the block some other way is in its source too.
+    const showSource =
+      touched && (this.showBlockSource || this.endInside(firstLine.from, lastLine.to));
+    if (wholeLines && !showSource) {
+      const closed = Decoration.replace({ widget: widget(touched), block: true }).range(
+        firstLine.from,
+        lastLine.to,
       );
+      this.ranges.push(closed);
+      this.closedBlocks.push(closed);
       return;
+    }
+    if (wholeLines) {
+      this.open = { from: firstLine.from, to: lastLine.to };
     }
     this.eachLine(node.from, node.to, (lineStart) => {
       this.lineClass(lineStart, sourceClass);
     });
-    this.ranges.push(Decoration.widget({ widget, block: true, side: 1 }).range(lastLine.to));
+    this.ranges.push(
+      Decoration.widget({ widget: widget(false), block: true, side: 1 }).range(lastLine.to),
+    );
   }
 
   private renderable(node: SyntaxNodeRef, renderable: Renderable): boolean {
     if (this.services.rendererFor(renderable.language) === null) {
       return node.name === 'FencedCode' ? (this.codeBlock(node), true) : false;
     }
-    const widget = new RenderedWidget(renderable, this.dark, this.services);
     if (!renderable.inline) {
-      this.block(node, widget, 'aun-code');
+      this.block(
+        node,
+        (selected) => new RenderedWidget(renderable, this.dark, this.services, selected),
+        'aun-code',
+      );
       return false;
     }
+    const widget = new RenderedWidget(renderable, this.dark, this.services);
     if (this.touched(node.from, node.to) || !this.onOneLine(node.from, node.to)) {
       this.mark(node.from, node.to, 'aun-inline-code');
       this.ranges.push(Decoration.widget({ widget, side: 1 }).range(node.to));
@@ -381,7 +569,8 @@ class Builder {
   }
 
   private table(node: SyntaxNodeRef): boolean {
-    this.block(node, new TableWidget(this.slice(node)), 'aun-table-source');
+    const source = this.slice(node);
+    this.block(node, (selected) => new TableWidget(source, selected), 'aun-table-source');
     return false;
   }
 
@@ -432,48 +621,86 @@ class Builder {
 
 function build(
   state: EditorState,
-  focused: boolean,
+  revealing: boolean,
   dark: boolean,
   services: PreviewServices,
-): DecorationSet {
-  const builder = new Builder(state, focused, dark, services);
+  showBlockSource: boolean,
+): Pick<PreviewState, 'decorations' | 'closedBlocks' | 'open'> {
+  const builder = new Builder(state, revealing, dark, services, showBlockSource);
   syntaxTree(state).iterate({
     enter: (node) => builder.enter(node),
   });
-  return Decoration.set(builder.ranges, true);
+  builder.finish();
+  return {
+    decorations: Decoration.set(builder.ranges, true),
+    closedBlocks: Decoration.set(builder.closedBlocks, true),
+    open: builder.open,
+  };
+}
+
+/** The closed block the position is at the start or the end of, if any. */
+function closedBlockAt(blocks: DecorationSet, position: number): Extent | null {
+  let found: Extent | null = null;
+  blocks.between(position, position, (from, to) => {
+    if (from === position || to === position) {
+      found = { from, to };
+    }
+  });
+  return found;
 }
 
 /** The live preview extension for Markdown documents. */
 export function livePreview(services: PreviewServices, dark: boolean): Extension {
   const field = StateField.define<PreviewState>({
     create(state) {
-      return { focused: false, dark, decorations: build(state, false, dark, services) };
+      return {
+        focused: false,
+        engaged: false,
+        dark,
+        ...build(state, false, dark, services, false),
+      };
     },
     update(value, transaction) {
-      let { focused, dark: isDark } = value;
+      let { focused, engaged, dark: isDark } = value;
+      const byUser = transaction.annotation(Transaction.userEvent) !== undefined;
+      engaged ||= byUser;
+      // An edit at a block goes into its source, which has to show then.
+      let showBlockSource = value.open !== null || (byUser && transaction.docChanged);
       for (const effect of transaction.effects) {
-        if (effect.is(setFocused)) {
+        if (effect.is(openBlock)) {
+          showBlockSource = effect.value;
+        } else if (effect.is(setFocused)) {
           focused = effect.value;
+        } else if (effect.is(engage)) {
+          engaged = true;
         } else if (effect.is(setDarkTheme)) {
           isDark = effect.value;
         }
       }
+      const revealing = focused && engaged;
       const unchanged =
-        focused === value.focused &&
+        revealing === (value.focused && value.engaged) &&
+        showBlockSource === (value.open !== null) &&
         isDark === value.dark &&
         !transaction.docChanged &&
-        (!focused || transaction.selection === undefined) &&
+        (!revealing || transaction.selection === undefined) &&
         syntaxTree(transaction.state) === syntaxTree(transaction.startState);
       if (unchanged) {
-        return value;
+        return focused === value.focused && engaged === value.engaged
+          ? value
+          : { ...value, focused, engaged };
       }
       return {
         focused,
+        engaged,
         dark: isDark,
-        decorations: build(transaction.state, focused, isDark, services),
+        ...build(transaction.state, revealing, isDark, services, showBlockSource),
       };
     },
-    provide: (self) => EditorView.decorations.from(self, (value) => value.decorations),
+    provide: (self) => [
+      EditorView.decorations.from(self, (value) => value.decorations),
+      EditorView.atomicRanges.of((view) => view.state.field(self).closedBlocks),
+    ],
   });
   // The field follows the view's focus by asking the view after every
   // update. A focus change effect is not enough: when focus leaves and
@@ -488,5 +715,147 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
       }
     });
   });
-  return [field, followFocus];
+  const engageOnce = (view: EditorView): void => {
+    if (!view.state.field(field).engaged) {
+      view.dispatch({ effects: engage.of(null) });
+    }
+  };
+  const followEngagement = EditorView.domEventObservers({
+    keydown(event, view) {
+      // A modifier on its own is the start of a shortcut, not of an edit.
+      if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) {
+        engageOnce(view);
+      }
+    },
+    mousedown(_event, view) {
+      engageOnce(view);
+    },
+  });
+
+  /** The closed block the cursor is at, which is what the block keys act on. */
+  const blockAtCursor = (view: EditorView): Extent | null => {
+    const value = view.state.field(field);
+    const { main } = view.state.selection;
+    return value.focused && value.engaged && main.empty
+      ? closedBlockAt(value.closedBlocks, main.head)
+      : null;
+  };
+  const showSource = (view: EditorView, cursor: number): boolean => {
+    view.dispatch({
+      selection: { anchor: cursor },
+      effects: openBlock.of(true),
+      scrollIntoView: true,
+      userEvent: 'select',
+    });
+    return true;
+  };
+  /** Moves the cursor from a block to what is before or after it, never into it. */
+  const leave = (view: EditorView, forward: boolean, vertically: boolean): boolean => {
+    const block = blockAtCursor(view);
+    if (block === null) {
+      return false;
+    }
+    const { doc } = view.state;
+    const edge = EditorSelection.cursor(forward ? block.to : block.from);
+    const target = vertically
+      ? view.moveVertically(edge, forward)
+      : EditorSelection.cursor(
+          forward ? Math.min(block.to + 1, doc.length) : Math.max(block.from - 1, 0),
+        );
+    view.dispatch({ selection: target, scrollIntoView: true, userEvent: 'select' });
+    return true;
+  };
+  /**
+   * The editor's own vertical movement goes from the line before a block
+   * straight to the line after it. This stops at the block instead, so that
+   * it can be opened from the keyboard.
+   */
+  const moveVertically = (view: EditorView, forward: boolean): boolean => {
+    if (leave(view, forward, true)) {
+      return true;
+    }
+    const value = view.state.field(field);
+    const { main } = view.state.selection;
+    if (!(value.focused && value.engaged) || !main.empty) {
+      return false;
+    }
+    let target = view.moveVertically(main, forward).head;
+    if (target === main.head) {
+      target = forward ? view.state.doc.length : 0;
+    }
+    let block = null as Extent | null;
+    value.closedBlocks.between(
+      Math.min(main.head, target),
+      Math.max(main.head, target),
+      (from, to) => {
+        if (forward ? from > main.head && block === null : to < main.head) {
+          block = { from, to };
+        }
+      },
+    );
+    if (block === null) {
+      return false;
+    }
+    view.dispatch({
+      selection: { anchor: forward ? block.from : block.to },
+      scrollIntoView: true,
+      userEvent: 'select',
+    });
+    return true;
+  };
+  const blockKeys = Prec.high(
+    keymap.of([
+      {
+        key: 'Enter',
+        run(view) {
+          const block = blockAtCursor(view);
+          if (block === null) {
+            return false;
+          }
+          // In a fenced block the cursor goes to the first line of the content.
+          const first = view.state.doc.lineAt(block.from);
+          const fenced = /^\s*(?:`{3,}|~{3,}|\$\$\s*$)/.test(first.text);
+          return showSource(view, fenced ? Math.min(first.to + 1, block.to) : block.from);
+        },
+      },
+      {
+        // Deleting at a block would take all of it away at once, unseen.
+        key: 'Backspace',
+        run(view) {
+          const block = blockAtCursor(view);
+          return block?.to === view.state.selection.main.head ? showSource(view, block.to) : false;
+        },
+      },
+      {
+        key: 'Delete',
+        run(view) {
+          const block = blockAtCursor(view);
+          return block?.from === view.state.selection.main.head
+            ? showSource(view, block.from)
+            : false;
+        },
+      },
+      {
+        key: 'Escape',
+        run(view) {
+          const { open } = view.state.field(field);
+          if (open === null) {
+            return false;
+          }
+          view.dispatch({
+            selection: { anchor: open.to },
+            effects: openBlock.of(false),
+            scrollIntoView: true,
+            userEvent: 'select',
+          });
+          return true;
+        },
+      },
+      { key: 'ArrowDown', run: (view) => moveVertically(view, true) },
+      { key: 'ArrowUp', run: (view) => moveVertically(view, false) },
+      { key: 'ArrowRight', run: (view) => leave(view, true, false) },
+      { key: 'ArrowLeft', run: (view) => leave(view, false, false) },
+    ]),
+  );
+  return [field, followFocus, followEngagement, blockKeys];
 }

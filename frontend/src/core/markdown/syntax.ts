@@ -21,26 +21,34 @@ const caret = 94;
 const dollar = 36;
 const backslash = 92;
 
-class FootnoteDefinitionParser implements LeafBlockParser {
-  nextLine(): boolean {
+function startsFootnoteDefinition(line: Line): boolean {
+  return footnoteDefinitionStart.test(line.text.slice(line.pos));
+}
+
+/**
+ * A footnote text runs to the next blank line or the next footnote text.
+ * It is parsed as a block of its own and not as a paragraph that turns out
+ * to be one: a paragraph of two lines that starts like a footnote text is
+ * taken for a link reference before this parser is asked.
+ */
+function parseFootnoteDefinition(context: BlockContext, line: Line): boolean {
+  if (!startsFootnoteDefinition(line)) {
     return false;
   }
-
-  finish(context: BlockContext, leaf: LeafBlock): boolean {
-    const label = footnoteDefinitionStart.exec(leaf.content);
-    if (label === null) {
-      return false;
-    }
-    const labelEnd = leaf.start + label[0].length;
-    context.addLeafElement(
-      leaf,
-      context.elt('FootnoteDefinition', leaf.start, leaf.start + leaf.content.length, [
-        context.elt('FootnoteLabel', leaf.start, labelEnd),
-        ...context.parser.parseInline(leaf.content.slice(label[0].length), labelEnd),
-      ]),
-    );
-    return true;
+  const start = context.lineStart + line.pos;
+  let content = line.text.slice(line.pos);
+  while (context.nextLine() && line.text.trim() !== '' && !startsFootnoteDefinition(line)) {
+    content += `\n${line.text}`;
   }
+  const label = footnoteDefinitionStart.exec(content)?.[0] ?? '';
+  const labelEnd = start + label.length;
+  context.addElement(
+    context.elt('FootnoteDefinition', start, start + content.length, [
+      context.elt('FootnoteLabel', start, labelEnd),
+      ...context.parser.parseInline(content.slice(label.length), labelEnd),
+    ]),
+  );
+  return true;
 }
 
 /** `[^label]` references and `[^label]: text` definitions. */
@@ -71,9 +79,9 @@ export const footnotes: MarkdownConfig = {
   parseBlock: [
     {
       name: 'FootnoteDefinition',
-      before: 'LinkReference',
-      leaf(_context: BlockContext, leaf: LeafBlock): LeafBlockParser | null {
-        return footnoteDefinitionStart.test(leaf.content) ? new FootnoteDefinitionParser() : null;
+      parse: parseFootnoteDefinition,
+      endLeaf(_context: BlockContext, line: Line): boolean {
+        return startsFootnoteDefinition(line);
       },
     },
   ],

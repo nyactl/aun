@@ -65,9 +65,87 @@ test('highlights code blocks and copies their code', async ({ page, workspace, c
   await show(page, document);
   const code = page.locator('.cm-line.aun-code', { hasText: 'const answer' });
   await expect(code.locator('.tok-keyword')).toHaveText('const');
+  await expect(page.locator('.aun-code-tools .aun-code-language')).toHaveText('js');
   await page.locator('.aun-code-copy').click();
   await expect(page.locator('.aun-code-copy')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('const answer = 42;');
+});
+
+test('hides the fences of a code block while the cursor is outside it', async ({
+  page,
+  workspace,
+}) => {
+  const document = await workspace.open(
+    'note.md',
+    'before\n\n```go\npackage main\n\nfunc main() {}\n```\n\nafter\n',
+  );
+  await show(page, document);
+  const code = page.locator('.cm-line.aun-code');
+  const fences = page.locator('.aun-code-fence-hidden');
+  await expect(code).toHaveCount(5);
+  await expect(fences).toHaveText(['```go', '```']);
+  await expect(fences.first()).toHaveCSS('visibility', 'hidden');
+  await expect(page.locator('.aun-code-language')).toBeVisible();
+  const tops = () =>
+    page
+      .locator('.cm-line')
+      .evaluateAll((all) => all.map((line) => Math.round(line.getBoundingClientRect().top * 10)));
+  const hidden = await tops();
+
+  // The click lands on the line it aims at, because no line moves.
+  await page.locator('.cm-line', { hasText: 'func main' }).click();
+  await expect(fences).toHaveCount(0);
+  await expect(page.locator('.aun-code-fence').first()).toBeVisible();
+  expect(await tops()).toEqual(hidden);
+  await page.keyboard.press('End');
+  await page.keyboard.type(' // edited');
+  await expect(code.nth(3)).toHaveText('func main() {} // edited');
+
+  await page.locator('.cm-line', { hasText: 'before' }).click();
+  await expect(fences).toHaveCount(2);
+  expect(await tops()).toEqual(hidden);
+});
+
+test('lets a code block grow into the room beside the text instead of wrapping', async ({
+  page,
+  workspace,
+}) => {
+  const long = `const sentence = '${'word '.repeat(12)}';`;
+  const document = await workspace.open(
+    'note.md',
+    `A paragraph of text.\n\n\`\`\`js\nconst short = 1;\n\`\`\`\n\n\`\`\`js\n${long}\nconst next = 2;\nconst last = 3;\n\`\`\`\n`,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await show(page, document);
+  const box = async (text: string) => {
+    const line = page.locator('.cm-line', { hasText: text });
+    const bounds = await line.boundingBox();
+    if (bounds === null) {
+      throw new Error(`the line with "${text}" is not on screen`);
+    }
+    return { left: bounds.x, right: bounds.x + bounds.width, height: bounds.height };
+  };
+  const text = await box('A paragraph of text.');
+  const short = await box('const short');
+  const wide = await box('const sentence');
+  const next = await box('const next');
+  // A block that fits stays in the column; a long one starts where the
+  // text does and is as wide as its longest line on every line.
+  expect(short.right).toBeCloseTo(text.right - 32, 0);
+  expect(wide.left).toBeCloseTo(short.left, 0);
+  expect(wide.right).toBeGreaterThan(short.right + 100);
+  expect(wide.right).toBeLessThanOrEqual(1440);
+  expect(wide.height).toBeCloseTo(next.height, 0);
+  expect(next.right).toBeCloseTo(wide.right, 0);
+
+  // Without room beside the column the long line wraps as before.
+  await page.setViewportSize({ width: 600, height: 900 });
+  const narrow = await box('const sentence');
+  expect(narrow.height).toBeGreaterThan(next.height * 1.5);
+  expect(narrow.right).toBeLessThanOrEqual(600);
+  expect(
+    await page.evaluate(() => window.document.querySelector('.cm-scroller')?.scrollWidth),
+  ).toBe(await page.evaluate(() => window.document.querySelector('.cm-scroller')?.clientWidth));
 });
 
 test('lists the headings, jumps to them and folds their sections', async ({ page, workspace }) => {

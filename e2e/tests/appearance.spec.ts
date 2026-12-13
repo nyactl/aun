@@ -281,13 +281,19 @@ for (const fontSizePixels of [16, 17, 19]) {
       '',
       'Last $x^2$ line with ~~struck~~ text.',
       '',
+      '```js',
+      'const answer = 42;',
+      '```',
+      '',
     ];
     const document = await workspace.open('note.md', lines.join('\n'));
     await show(page, document);
+    // Measured from the first line, so that scrolling makes no difference.
     const tops = () =>
-      page
-        .locator('.cm-line')
-        .evaluateAll((all) => all.map((line) => Math.round(line.getBoundingClientRect().top * 10)));
+      page.locator('.cm-line').evaluateAll((all) => {
+        const first = all[0]?.getBoundingClientRect().top ?? 0;
+        return all.map((line) => Math.round((line.getBoundingClientRect().top - first) * 10));
+      });
     await expect(page.locator('.aun-rendered[data-language="math"] .katex')).toBeVisible();
     await page.locator('.aun-status').click();
     const rendered = await tops();
@@ -301,6 +307,77 @@ for (const fontSizePixels of [16, 17, 19]) {
     }
   });
 }
+
+test('keeps the text of every line where it is sideways when the cursor shows its source', async ({
+  page,
+  workspace,
+}) => {
+  const lines = [
+    '# Title',
+    '',
+    'Plain paragraph.',
+    '',
+    '### Section ###',
+    '',
+    '- item',
+    '- [ ] open task',
+    '  - [x] nested done task',
+    '',
+    '1. first',
+    '',
+    '> quoted',
+    '> > nested quote',
+    '> - [ ] quoted task',
+    '',
+    '> [!NOTE]',
+    '> alert body',
+    '',
+  ];
+  const words = ['Title', 'Plain', 'Section', 'item', 'open', 'nested', 'first', 'quoted'];
+  const document = await workspace.open('note.md', lines.join('\n'));
+  await show(page, document);
+  /** The left edge of the first occurrence of every word in the document, and of every checkbox. */
+  const lefts = () =>
+    page.locator('.cm-content').evaluate((content, wanted) => {
+      const page = content.ownerDocument;
+      const found: number[] = [];
+      for (const word of wanted) {
+        const walker = page.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          const index = (node.textContent ?? '').indexOf(word);
+          if (index !== -1) {
+            const range = page.createRange();
+            range.setStart(node, index);
+            range.setEnd(node, index + word.length);
+            found.push(Math.round(range.getBoundingClientRect().left * 10));
+            break;
+          }
+        }
+      }
+      for (const box of content.querySelectorAll('.aun-task-checkbox')) {
+        found.push(Math.round(box.getBoundingClientRect().left * 10));
+      }
+      return found;
+    }, words);
+  await page.locator('.aun-status').click();
+  const rendered = await lefts();
+  expect(rendered).toHaveLength(words.length + 3);
+
+  await page.locator('.cm-line').first().click();
+  await page.keyboard.press('ControlOrMeta+Home');
+  const shown = new Set<string>();
+  for (let index = 0; index < lines.length; index++) {
+    expect(await lefts(), `cursor in line ${index + 1}: ${lines[index]}`).toEqual(rendered);
+    for (const mark of await page.locator('.aun-hanging-mark').allTextContents()) {
+      shown.add(mark);
+    }
+    await page.keyboard.press('ArrowDown');
+  }
+  // Every kind of mark did show, to the left of the text it belongs to.
+  expect([...shown].sort()).toEqual(
+    ['# ', '### ', '- [ ]', '- [x]', '> ', '> > ', '> - [ ]'].sort(),
+  );
+});
 
 test('gives code files readable line numbers in the dark theme', async ({ page, workspace }) => {
   const document = await workspace.open('script.py', 'print("hello")\n');

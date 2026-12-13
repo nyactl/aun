@@ -34,6 +34,20 @@ describe('Markdown syntax', () => {
     expect(names).not.toContain('LinkReference');
   });
 
+  it('parses footnote texts in consecutive lines as one each', () => {
+    const state = parse('[^one]: First\n  goes on.\n[^two]: Second.\n');
+    const definitions: string[] = [];
+    syntaxTree(state).iterate({
+      enter(node) {
+        if (node.name === 'FootnoteDefinition') {
+          definitions.push(state.sliceDoc(node.from, node.to));
+        }
+      },
+    });
+    expect(definitions).toEqual(['[^one]: First\n  goes on.', '[^two]: Second.']);
+    expect(nodeNames('[^one]: First\n[^two]: Second.\n')).not.toContain('FootnoteReference');
+  });
+
   it('parses inline mathematics but leaves prices alone', () => {
     expect(nodeNames('Energy $E = mc^2$ here.')).toContain('InlineMath');
     expect(nodeNames('It costs $5 and $10.')).not.toContain('InlineMath');

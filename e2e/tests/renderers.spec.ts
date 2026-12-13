@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { expect, aunBinary, show, test } from '../support/aun';
+import { expect, aunBinary, editorText, show, test } from '../support/aun';
 import { packageArchive, startRegistry, startRenderingServer } from '../support/services';
 
 const run = promisify(execFile);
@@ -275,4 +275,119 @@ test('renders other diagram languages through a rendering server', async ({ page
     'line 2 of the block (line 7 of the file)',
   );
   await server.close();
+});
+
+const blocks = [
+  'intro',
+  '',
+  '| a | b |',
+  '|---|---|',
+  '| 1 | 2 |',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  One --> Two',
+  '```',
+  '',
+  '$$',
+  'x^2',
+  '$$',
+  '',
+  'end',
+  '',
+].join('\n');
+
+test('moves the cursor over tables, diagrams and formulas without showing their source', async ({
+  page,
+  workspace,
+}) => {
+  const document = await workspace.open('note.md', blocks);
+  await show(page, document);
+  const table = page.locator('.aun-table');
+  const diagram = page.locator('.aun-rendered[data-language="mermaid"]');
+  const formula = page.locator('.aun-rendered-block[data-language="math"]');
+  const source = page.locator('.cm-line.aun-table-source, .cm-line.aun-code');
+  const selected = page.locator('.aun-block-selected');
+  await expect(diagram.locator('svg')).toBeVisible();
+  await expect(formula.locator('.katex')).toBeVisible();
+  const tops = () =>
+    page
+      .locator('.aun-table, .aun-rendered-block')
+      .evaluateAll((all) => all.map((block) => Math.round(block.getBoundingClientRect().top)));
+  const before = await tops();
+
+  await page.locator('.cm-line', { hasText: 'intro' }).click();
+  const stops: string[] = [];
+  for (let step = 0; step < 8; step++) {
+    await page.keyboard.press('ArrowDown');
+    await expect(source).toHaveCount(0);
+    expect(await tops()).toEqual(before);
+    stops.push(
+      (await selected.count()) === 0
+        ? 'text'
+        : await selected.evaluate((block) => block.dataset.language ?? 'table'),
+    );
+  }
+  expect(stops).toEqual(['text', 'table', 'text', 'mermaid', 'text', 'math', 'text', 'text']);
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+  await expect(page.locator('.cm-line', { hasText: 'end!' })).toBeVisible();
+
+  for (let step = 0; step < 6; step++) {
+    await page.keyboard.press('ArrowUp');
+    await expect(source).toHaveCount(0);
+  }
+  await expect(table).toHaveClass(/aun-block-selected/);
+  await page.keyboard.press('ArrowLeft');
+  await expect(selected).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(table).toHaveClass(/aun-block-selected/);
+  await page.keyboard.press('ArrowRight');
+  await expect(selected).toHaveCount(0);
+  await page.keyboard.type('x');
+  expect(await editorText(page)).toBe(
+    blocks.replace('| 1 | 2 |\n\n', '| 1 | 2 |\nx\n').replace('end', 'end!'),
+  );
+});
+
+test('shows the source of a block on Enter or a click and hides it on Escape or on leaving', async ({
+  page,
+  workspace,
+}) => {
+  const document = await workspace.open('note.md', blocks);
+  await show(page, document);
+  const table = page.locator('.aun-table');
+  const diagram = page.locator('.aun-rendered[data-language="mermaid"]');
+  const tableSource = page.locator('.cm-line.aun-table-source');
+  const code = page.locator('.cm-line.aun-code');
+  await expect(diagram.locator('svg')).toBeVisible();
+
+  await page.locator('.cm-line', { hasText: 'intro' }).click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(table).toHaveClass(/aun-block-selected/);
+  await page.keyboard.press('Enter');
+  await expect(tableSource).toHaveCount(3);
+  await expect(table).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('X');
+  await expect(table.locator('th').first()).toHaveText('Xa');
+  await page.keyboard.press('Escape');
+  await expect(tableSource).toHaveCount(0);
+  await expect(table).toHaveClass(/aun-block-selected/);
+
+  // Backspace at a block must not take the whole block away.
+  await page.keyboard.press('Backspace');
+  await expect(tableSource).toHaveCount(3);
+  expect(await editorText(page)).toBe(blocks.replace('| a |', '| Xa |'));
+
+  await diagram.click();
+  await expect(tableSource).toHaveCount(0);
+  await expect(code).toHaveCount(4);
+  await page.locator('.cm-line', { hasText: 'One --> Two' }).click();
+  await expect(code).toHaveCount(4);
+  await page.locator('.cm-line', { hasText: 'intro' }).click();
+  await expect(code).toHaveCount(0);
+  await expect(diagram.locator('svg')).toBeVisible();
 });
