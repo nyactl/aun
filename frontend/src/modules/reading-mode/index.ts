@@ -10,7 +10,7 @@ import {
 import type { ModuleFactory } from '../../core/modules/module';
 import './reading-mode.css';
 
-const defaultLineWidthCharacters = 70;
+const defaultLineWidthCharacters = 60;
 
 const activeLine = Decoration.line({ class: 'aun-focus-active' });
 
@@ -70,7 +70,8 @@ const readingMode: ModuleFactory = (context) => {
   const reading: Extension = [
     EditorView.editorAttributes.of({
       class: 'aun-reading-mode',
-      style: `--aun-reading-width: ${lineWidth}ch`,
+      // The core's style sheet sets the column's width from this property.
+      style: `--line-width-characters: ${lineWidth}`,
     }),
   ];
 

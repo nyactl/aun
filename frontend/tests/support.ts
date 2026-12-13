@@ -6,7 +6,11 @@ export function defaultConfiguration(): Configuration {
     editor: {
       automaticSave: true,
       automaticSaveDelayMilliseconds: 1000,
-      theme: 'system',
+      theme: 'auto',
+      fontFamily: '',
+      codeFontFamily: '',
+      fontSizePixels: 17,
+      lineWidthCharacters: 72,
       followEditorCursor: true,
       followEditorScroll: true,
       remoteImages: false,

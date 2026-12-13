@@ -11,6 +11,7 @@ export interface CommandDeclaration {
   /**
    * Keys joined by "-": modifiers Mod (Command on macOS, Control elsewhere),
    * Control, Alt and Shift, then one key, e.g. "Mod-Shift-p" or "Alt-o".
+   * The plus and the minus key are written "Plus" and "Minus".
    */
   readonly shortcut: string;
 }
@@ -45,11 +46,23 @@ function parseShortcut(shortcut: string): ParsedShortcut {
   };
 }
 
+/** The keys a shortcut names by a word, by the code of the key that has them. */
+const namedKeys: Readonly<Record<string, string>> = {
+  Equal: 'plus',
+  NumpadAdd: 'plus',
+  Minus: 'minus',
+  NumpadSubtract: 'minus',
+};
+
 /**
  * The key a keyboard event stands for, independent of what the modifiers
  * turn it into: Alt-o types "ø" on a Mac, but its code is still KeyO.
  */
 function eventKey(event: KeyboardEvent): string {
+  const named = namedKeys[event.code];
+  if (named !== undefined) {
+    return named;
+  }
   const letter = /^Key([A-Z])$/.exec(event.code);
   if (letter?.[1] !== undefined) {
     return letter[1].toLowerCase();
@@ -71,9 +84,13 @@ export function shortcutMatches(shortcut: string, event: KeyboardEvent): boolean
 
 /** The shortcut as the platform writes it, for menus and the palette. */
 export function formatShortcut(shortcut: string): string {
-  const names: Record<string, string> = isApple
-    ? { Mod: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧' }
-    : { Mod: 'Ctrl', Control: 'Ctrl', Alt: 'Alt', Shift: 'Shift' };
+  const names: Record<string, string> = {
+    Plus: '+',
+    Minus: '−',
+    ...(isApple
+      ? { Mod: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧' }
+      : { Mod: 'Ctrl', Control: 'Ctrl', Alt: 'Alt', Shift: 'Shift' }),
+  };
   const parts = shortcut.split('-').map((part) => names[part] ?? part.toUpperCase());
   return parts.join(isApple ? '' : '+');
 }

@@ -4,6 +4,7 @@
  */
 import { redo, undo } from '@codemirror/commands';
 import catalog from '@catalog/renderers.json';
+import { addAppearanceControls, appearanceCommands } from './appearance-controls';
 import { CommandRegistry } from './commands';
 import type { Configuration } from './configuration';
 import { connect, type Connection } from './connection';
@@ -22,7 +23,8 @@ import { RenderService } from './rendering/render-service';
 import { serverApi } from './server-api';
 import { createShell, type Shell } from './shell/shell';
 import { Synchronizer, type SynchronizationStatus } from './synchronizer';
-import { followTheme } from './theme';
+import { Theme } from './theme';
+import { Typography } from './typography';
 
 /** The address the page loads an image of the document from. */
 export function imageAddress(source: string, remoteImages: boolean): string | null {
@@ -55,6 +57,8 @@ class Application {
   private readonly registry: ModuleRegistry;
   private readonly rendering: RenderService;
   private readonly configuration: Configuration;
+  private readonly theme: Theme;
+  private readonly typography: Typography;
   private readonly stateListeners = new Set<(state: SessionState) => void>();
   private state: SessionState;
   private connected = true;
@@ -91,9 +95,17 @@ class Application {
     });
     this.rendering = rendering;
 
-    const dark = followTheme(this.configuration.editor.theme, (isDark) => {
-      this.editor.setDark(isDark);
-      this.editor.view.dispatch({ effects: setDarkTheme.of(isDark) });
+    this.typography = new Typography(this.configuration.editor);
+    this.theme = new Theme(this.configuration.editor.theme);
+    const dark = this.theme.dark;
+    this.theme.onChange(() => {
+      if (this.theme.dark !== this.editor.isDark()) {
+        this.editor.setDark(this.theme.dark);
+        this.editor.view.dispatch({ effects: setDarkTheme.of(this.theme.dark) });
+      }
+    });
+    this.typography.onChange(() => {
+      this.editor.view.requestMeasure();
     });
 
     shell.editorParent.dataset.kind = description.kind;
@@ -146,6 +158,9 @@ class Application {
     this.stateItem.dataset.role = 'document-state';
 
     this.registerCoreCommands();
+    addAppearanceControls(shell, this.theme, this.typography, (identifier) => {
+      void this.commands.run(identifier);
+    });
     for (const command of this.registry.commands()) {
       this.commands.register(command);
     }
@@ -273,6 +288,30 @@ class Application {
       shortcut: 'Mod-Shift-z',
       run: () => {
         this.undoOrRedo('redo');
+      },
+    });
+    this.commands.register({
+      ...appearanceCommands.cycleTheme,
+      run: () => {
+        this.theme.cycle();
+      },
+    });
+    this.commands.register({
+      ...appearanceCommands.increaseFontSize,
+      run: () => {
+        this.typography.increase();
+      },
+    });
+    this.commands.register({
+      ...appearanceCommands.decreaseFontSize,
+      run: () => {
+        this.typography.decrease();
+      },
+    });
+    this.commands.register({
+      ...appearanceCommands.resetFontSize,
+      run: () => {
+        this.typography.reset();
       },
     });
   }

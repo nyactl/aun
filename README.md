@@ -2,7 +2,8 @@
 
 aun opens a Markdown or other text file in the browser, shows it rendered, and lets you edit it there. The text in the browser is the file's source, so an edit changes exactly the characters you changed and nothing else. It runs on its own or attached to a Neovim buffer, where both sides edit the same text live.
 
-- Live preview in the style of GitHub, light and dark: the markup of the line under the cursor is shown, everything else is rendered.
+- Live preview in the style of GitHub: the markup of the line under the cursor is shown, everything else is rendered.
+- Made for reading: a line of about 72 characters, a font size and a font of your choice, and a theme that follows the system or stays light or dark. Diagrams, mathematics and code are drawn in the colours of the theme.
 - Diagrams and mathematics offline: mermaid, PlantUML, Graphviz and KaTeX are in the binary. Other diagram languages go through a Kroki or PlantUML server.
 - Renderer versions are yours to choose: bundled, a downloaded version, a content delivery network or a server, per renderer.
 - Neovim: live buffer contents without saving, cursor and scroll in step both ways, edits from the page land in the buffer as line patches with a three-way merge, and undo goes through Neovim's history.
@@ -50,7 +51,7 @@ aun check: 1 of 17 blocks in 5 files failed
 
 ### Keys
 
-Every action is a command with a shortcut. `Mod` is Command on macOS and Control elsewhere.
+Every action is a command with a shortcut. `Mod` is Command on macOS and Control elsewhere. `Plus` and `Minus` are the keys beside the digits (on a keyboard with the United States layout, plus is on the `=` key) or on the number pad.
 
 | Shortcut      | Command                                                 | Module             |
 | ------------- | ------------------------------------------------------- | ------------------ |
@@ -58,6 +59,10 @@ Every action is a command with a shortcut. `Mod` is Command on macOS and Control
 | `Mod-s`       | Save                                                    | core               |
 | `Mod-z`       | Undo                                                    | core               |
 | `Mod-Shift-z` | Redo                                                    | core               |
+| `Alt-t`       | Switch the theme: auto, light, dark                     | core               |
+| `Alt-Plus`    | Increase the font size                                  | core               |
+| `Alt-Minus`   | Decrease the font size                                  | core               |
+| `Alt-0`       | Reset the font size                                     | core               |
 | `Mod-Enter`   | Toggle the task on the current line                     | task-toggle        |
 | `Alt-o`       | Toggle the outline                                      | outline            |
 | `Alt-z`       | Fold or unfold the section at the cursor                | outline            |
@@ -141,7 +146,11 @@ open_browser = true
 [editor]
 automatic_save = true
 automatic_save_delay_milliseconds = 1000
-theme = "system"             # "system", "light" or "dark"
+theme = "auto"               # "auto" (follows the system), "light" or "dark"
+font_family = ""             # a CSS font list for prose; empty: the system's interface font
+code_font_family = ""        # a CSS font list for code; empty: the system's monospace font
+font_size_pixels = 17        # 12 to 28
+line_width_characters = 72   # about this many characters in a line of prose, 40 to 200
 follow_editor_cursor = true  # scroll the page to Neovim's cursor
 follow_editor_scroll = true  # scroll the page with Neovim's window
 remote_images = false        # load images from other machines
@@ -151,6 +160,24 @@ cdn_url = "https://cdn.jsdelivr.net/npm"
 registry_url = "https://registry.npmjs.org"
 cache_directory = ""         # default: the user cache directory, aun/renderers
 ```
+
+### Appearance
+
+The toolbar at the end of the status bar has the controls for how the document looks: `A−` and `A+` change the font size, and the theme switch goes from auto (a half-filled circle, follows the system) to light (a sun) to dark (a moon) and back. Its tooltip names the theme in use.
+
+`editor.theme` and `editor.font_size_pixels` are where the page starts. A theme or font size chosen in the page is remembered in the browser and wins from then on, also in later runs. "Reset the font size" goes back to the configured size.
+
+The fonts are the ones of the system, so nothing is loaded and the page looks at home on every machine. `font_family` and `code_font_family` take any font that is installed:
+
+```toml
+[editor]
+font_family = "Charter, 'Bitstream Charter', Georgia, serif"
+code_font_family = "'JetBrains Mono', monospace"
+font_size_pixels = 18
+line_width_characters = 80
+```
+
+The line width counts characters of running text. Diagrams and tables may be wider than that; code files that are not Markdown use the whole window.
 
 ### Renderers
 
@@ -222,7 +249,7 @@ enabled = false
 | `paste-markdown`                          | Pastes rich text and HTML as Markdown.                                                                       |                                                                       |
 | `outline`                                 | Headings in a sidebar; folds sections.                                                                       | `visible` (`false`)                                                   |
 | `diff-view`                               | Compares with git `HEAD` or any revision, side by side or unified.                                           | `layout` (`"side-by-side"`; or `"unified"`)                           |
-| `reading-mode`                            | Narrow lines and a reading font; focus mode dims all but the current block.                                  | `active` (`false`), `focus` (`false`), `line_width_characters` (`70`) |
+| `reading-mode`                            | Narrow lines and a reading font; focus mode dims all but the current block.                                  | `active` (`false`), `focus` (`false`), `line_width_characters` (`60`) |
 | `vim-mode`                                | Vim key bindings in the page.                                                                                | `active` (`false`)                                                    |
 | `command-palette`                         | Lists and runs every command.                                                                                |                                                                       |
 | `word-count`                              | Word count and reading time in the status bar.                                                               | `words_per_minute` (`200`)                                            |
@@ -231,7 +258,7 @@ Abbreviations for the hover preview are defined as `*[HTML]: Hypertext Markup La
 
 ## Security
 
-aun listens on `127.0.0.1` and every run has its own random token, without which the server answers nothing but the static page files. The page loads scripts only from aun itself, unless a renderer is set to `cdn`. Images from other machines are blocked unless `editor.remote_images` is on. No request leaves the machine unless a renderer's source is `cdn` or `server`, or you run `aun update` or ask the version comparison for a version that is not downloaded yet. Downloads are checked against the checksum the registry publishes.
+aun listens on `127.0.0.1` and every run has its own random token, without which the server answers nothing but the static page files. The page loads scripts only from aun itself, unless a renderer is set to `cdn`. Images from other machines are blocked unless `editor.remote_images` is on. No request leaves the machine unless a renderer's source is `cdn` or `server`, or you run `aun update` or ask the version comparison for a version that is not downloaded yet. Downloads are checked against the checksum the registry publishes. The theme and the font size chosen in the page are kept in two cookies, `aun-theme` and `aun-font-size`, which hold nothing but those two values.
 
 ## Development
 

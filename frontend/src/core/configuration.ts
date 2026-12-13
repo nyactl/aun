@@ -1,4 +1,5 @@
 /** The part of the configuration file the server passes on to the page. */
+import type { ThemeMode } from './theme';
 
 export type RendererSource = 'bundled' | 'cached' | 'cdn' | 'server';
 
@@ -18,7 +19,12 @@ export interface Configuration {
   readonly editor: {
     readonly automaticSave: boolean;
     readonly automaticSaveDelayMilliseconds: number;
-    readonly theme: 'system' | 'light' | 'dark';
+    readonly theme: ThemeMode;
+    /** A CSS font family list, or empty for the built-in one. */
+    readonly fontFamily: string;
+    readonly codeFontFamily: string;
+    readonly fontSizePixels: number;
+    readonly lineWidthCharacters: number;
     readonly followEditorCursor: boolean;
     readonly followEditorScroll: boolean;
     readonly remoteImages: boolean;

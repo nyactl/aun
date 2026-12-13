@@ -1,6 +1,6 @@
 /**
- * The page around the editor: status bar, sidebar, overlays, banners and
- * notifications. Modules put their user interface into these places and
+ * The page around the editor: status bar with its toolbar, sidebar,
+ * overlays, banners and notifications. Modules put their user interface into these places and
  * never into each other's elements.
  */
 
@@ -43,6 +43,11 @@ export interface Shell {
   readonly editorParent: HTMLElement;
   /** Adds an element to the status bar; lower `order` comes first. */
   addStatusItem(side: 'left' | 'right', order: number): StatusItem;
+  /**
+   * Adds an element to the toolbar, the group of buttons at the end of the
+   * status bar; lower `order` comes first.
+   */
+  addToolbarItem(order: number): StatusItem;
   /** Creates a sidebar panel; only one panel shows at a time. */
   addSidebarPanel(title: string): SidebarPanel;
   /** Opens a layer above the editor that Escape closes. */
@@ -112,6 +117,15 @@ class PageSidebarPanel implements SidebarPanel {
   }
 }
 
+/** A button for the toolbar; `label` is its tooltip and its accessible name. */
+export function toolbarButton(label: string): HTMLButtonElement {
+  const button = element('button', 'aun-toolbar-button');
+  button.type = 'button';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  return button;
+}
+
 /** Builds the page's frame inside `root`. */
 export function createShell(root: HTMLElement): Shell {
   const banners = element('div', 'aun-banners');
@@ -122,8 +136,11 @@ export function createShell(root: HTMLElement): Shell {
   body.append(sidebar, editorParent);
   const statusLeft = element('div', 'aun-status-group');
   const statusRight = element('div', 'aun-status-group');
+  const toolbar = element('div', 'aun-toolbar');
+  toolbar.setAttribute('role', 'toolbar');
+  toolbar.setAttribute('aria-label', 'View');
   const status = element('footer', 'aun-status');
-  status.append(statusLeft, statusRight);
+  status.append(statusLeft, statusRight, toolbar);
   const notifications = element('div', 'aun-notifications');
   notifications.setAttribute('role', 'status');
   root.append(banners, body, status, notifications);
@@ -137,6 +154,18 @@ export function createShell(root: HTMLElement): Shell {
       const item = element('span', 'aun-status-item');
       item.style.order = String(order);
       (side === 'left' ? statusLeft : statusRight).append(item);
+      return {
+        element: item,
+        remove() {
+          item.remove();
+        },
+      };
+    },
+
+    addToolbarItem(order) {
+      const item = element('span', 'aun-toolbar-item');
+      item.style.order = String(order);
+      toolbar.append(item);
       return {
         element: item,
         remove() {

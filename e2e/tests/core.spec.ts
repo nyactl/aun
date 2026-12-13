@@ -99,7 +99,7 @@ test('shows whitespace and line endings on demand', async ({ page, workspace }) 
   const document = await workspace.open('note.md', 'a b\tc  \r\nnext\n');
   await show(page, document);
   await expect(page.locator('.cm-highlightSpace')).toHaveCount(0);
-  await page.getByRole('button', { name: '¶' }).click();
+  await page.getByRole('button', { name: 'Toggle whitespace display' }).click();
   await expect(page.locator('.cm-highlightSpace').first()).toBeVisible();
   await expect(page.locator('.cm-highlightTab')).toHaveCount(1);
   await expect(page.locator('.cm-trailingSpace')).toHaveCount(1);

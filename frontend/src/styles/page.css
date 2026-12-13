@@ -1,57 +1,48 @@
-/* Colours follow GitHub's light and dark themes. */
+/*
+ * Colours follow GitHub's light and dark themes. Every colour names both
+ * values; which one applies follows the colour scheme, and that follows the
+ * system unless the theme mode on the root element says light or dark.
+ */
 :root {
-  --foreground: #1f2328;
-  --foreground-muted: #59636e;
-  --background: #ffffff;
-  --background-muted: #f6f8fa;
-  --background-inset: #eff2f5;
-  --border: #d1d9e0;
-  --border-muted: #d1d9e0b3;
-  --accent: #0969da;
-  --accent-muted: #ddf4ff;
-  --success: #1a7f37;
-  --attention: #9a6700;
-  --attention-muted: #fff8c5;
-  --danger: #d1242f;
-  --danger-muted: #ffebe9;
-  --done: #8250df;
-  --selection: #0969da33;
-  --code-comment: #59636e;
-  --code-constant: #0550ae;
-  --code-entity: #6639ba;
-  --code-keyword: #cf222e;
-  --code-string: #0a3069;
-  --code-variable: #953800;
+  color-scheme: light dark;
+  --foreground: light-dark(#1f2328, #f0f6fc);
+  --foreground-muted: light-dark(#59636e, #9198a1);
+  --background: light-dark(#ffffff, #0d1117);
+  --background-muted: light-dark(#f6f8fa, #151b23);
+  --background-inset: light-dark(#eff2f5, #010409);
+  --border: light-dark(#d1d9e0, #3d444d);
+  --border-muted: light-dark(#d1d9e0b3, #3d444db3);
+  --accent: light-dark(#0969da, #4493f8);
+  --accent-muted: light-dark(#ddf4ff, #388bfd1a);
+  --success: light-dark(#1a7f37, #3fb950);
+  --attention: light-dark(#9a6700, #d29922);
+  --attention-muted: light-dark(#fff8c5, #bb800926);
+  --danger: light-dark(#d1242f, #f85149);
+  --danger-muted: light-dark(#ffebe9, #f851491a);
+  --done: light-dark(#8250df, #ab7df8);
+  --selection: light-dark(#0969da33, #4493f84d);
+  --code-comment: light-dark(#59636e, #9198a1);
+  --code-constant: light-dark(#0550ae, #79c0ff);
+  --code-entity: light-dark(#6639ba, #d2a8ff);
+  --code-keyword: light-dark(#cf222e, #ff7b72);
+  --code-string: light-dark(#0a3069, #a5d6ff);
+  --code-variable: light-dark(#953800, #ffa657);
   --font-prose:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial,
+    sans-serif;
   --font-code:
-    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    ui-monospace, 'SF Mono', SFMono-Regular, 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+  /* The defaults of editor.font_size_pixels and editor.line_width_characters. */
+  --font-size: 17px;
+  --line-width-characters: 72;
+}
+
+:root[data-theme-mode='light'] {
   color-scheme: light;
 }
 
-:root[data-theme='dark'] {
-  --foreground: #f0f6fc;
-  --foreground-muted: #9198a1;
-  --background: #0d1117;
-  --background-muted: #151b23;
-  --background-inset: #010409;
-  --border: #3d444d;
-  --border-muted: #3d444db3;
-  --accent: #4493f8;
-  --accent-muted: #388bfd1a;
-  --success: #3fb950;
-  --attention: #d29922;
-  --attention-muted: #bb800926;
-  --danger: #f85149;
-  --danger-muted: #f851491a;
-  --done: #ab7df8;
-  --selection: #4493f84d;
-  --code-comment: #9198a1;
-  --code-constant: #79c0ff;
-  --code-entity: #d2a8ff;
-  --code-keyword: #ff7b72;
-  --code-string: #a5d6ff;
-  --code-variable: #ffa657;
+:root[data-theme-mode='dark'] {
   color-scheme: dark;
 }
 
@@ -112,7 +103,7 @@ body {
 
 .aun-status {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 16px;
   padding: 2px 12px;
   border-top: 1px solid var(--border);
@@ -127,6 +118,57 @@ body {
   gap: 12px;
   align-items: center;
   min-width: 0;
+  white-space: nowrap;
+}
+
+.aun-status-group:first-child {
+  margin-right: auto;
+}
+
+.aun-toolbar {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+}
+
+.aun-toolbar-item {
+  display: flex;
+}
+
+.aun-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.aun-toolbar-button:hover:not(:disabled) {
+  background: var(--background-inset);
+  color: var(--foreground);
+}
+
+.aun-toolbar-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.aun-toolbar-button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+:is(.aun-toolbar-button, .aun-status-button, .aun-icon-button, .aun-button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .aun-status-item:empty {
@@ -162,10 +204,6 @@ body {
 .aun-icon-button:hover {
   background: var(--background-inset);
   color: var(--foreground);
-}
-
-.aun-status-button[aria-pressed='true'] {
-  color: var(--accent);
 }
 
 .aun-button {

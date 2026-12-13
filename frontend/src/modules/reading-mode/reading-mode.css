@@ -1,8 +1,6 @@
 .cm-editor.aun-reading-mode .cm-content {
-  max-width: var(--aun-reading-width);
-  margin: 0 auto;
   font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
-  font-size: 18px;
+  font-size: calc(var(--font-size) + 1px);
   line-height: 1.7;
 }
 

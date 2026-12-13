@@ -11,6 +11,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import type { ModuleFactory } from '../../core/modules/module';
+import { toolbarButton } from '../../core/shell/shell';
 
 class LineEndingWidget extends WidgetType {
   override eq(): boolean {
@@ -75,13 +76,9 @@ const whitespaceDisplay: Extension = [
 
 const whitespace: ModuleFactory = (context) => {
   let remove: (() => void) | null = null;
-  const item = context.shell.addStatusItem('right', 90).element;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'aun-status-button';
+  const button = toolbarButton('Toggle whitespace display');
   button.textContent = '¶';
-  button.title = 'Toggle whitespace display';
-  item.append(button);
+  context.shell.addToolbarItem(30).element.append(button);
 
   const toggle = (): void => {
     if (remove === null) {

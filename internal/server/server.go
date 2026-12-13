@@ -3,6 +3,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -14,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -177,8 +179,34 @@ func (server *Server) page(static http.Handler) http.Handler {
 		writer.Header().Set("Cache-Control", "no-store")
 		writer.Header().Set("Referrer-Policy", "no-referrer")
 		writer.Header().Set("X-Content-Type-Options", "nosniff")
+		if request.URL.Path == "/" {
+			server.document(writer, request)
+			return
+		}
 		static.ServeHTTP(writer, request)
 	})
+}
+
+// themeCookie is where the page keeps the theme chosen in it. A cookie, not
+// the browser's local storage, because every run listens on another port
+// and local storage belongs to one port only.
+const themeCookie = "aun-theme"
+
+// document serves the page with its theme already written into it, so that
+// the very first paint has the right colours: the theme chosen in the page
+// earlier, or else the configured one.
+func (server *Server) document(writer http.ResponseWriter, request *http.Request) {
+	page, err := fs.ReadFile(server.options.Assets, "index.html")
+	if err != nil {
+		http.Error(writer, "the page is missing from this build", http.StatusInternalServerError)
+		return
+	}
+	theme := server.options.Configuration.Editor.Theme
+	if cookie, err := request.Cookie(themeCookie); err == nil && slices.Contains(configuration.Themes, cookie.Value) {
+		theme = cookie.Value
+	}
+	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = writer.Write(bytes.Replace(page, []byte("<html"), []byte(`<html data-theme-mode="`+theme+`"`), 1))
 }
 
 // contentSecurityPolicy keeps the page from loading anything from outside

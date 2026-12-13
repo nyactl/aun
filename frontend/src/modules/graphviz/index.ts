@@ -14,15 +14,41 @@ interface GraphvizResult {
 /** The part of @viz-js/viz this driver uses. */
 interface VizLibrary {
   instance(): Promise<{
-    render(source: string, options: { format: string; engine: string }): GraphvizResult;
+    render(
+      source: string,
+      options: {
+        format: string;
+        engine: string;
+        graphAttributes: Record<string, string>;
+        nodeAttributes: Record<string, string>;
+        edgeAttributes: Record<string, string>;
+      },
+    ): GraphvizResult;
   }>;
+}
+
+/**
+ * Graphviz draws black on white unless the graph says otherwise. These
+ * defaults make it draw in the page's text colour on the page's background;
+ * whatever a graph sets itself still wins.
+ */
+function defaultAttributes(dark: boolean): Record<string, string> {
+  const colour = dark ? '#f0f6fc' : '#1f2328';
+  return { color: colour, fontcolor: colour, fontname: 'Helvetica,Arial,sans-serif' };
 }
 
 async function create(library: VizLibrary): Promise<Renderer> {
   const viz = await library.instance();
   return {
     render(request) {
-      const result = viz.render(request.source, { format: 'svg', engine: 'dot' });
+      const drawn = defaultAttributes(request.dark);
+      const result = viz.render(request.source, {
+        format: 'svg',
+        engine: 'dot',
+        graphAttributes: { bgcolor: 'transparent', ...drawn },
+        nodeAttributes: drawn,
+        edgeAttributes: drawn,
+      });
       if (result.status === 'success' && result.output !== undefined) {
         return Promise.resolve(result.output);
       }

@@ -20,6 +20,10 @@ func TestDefaultsWorkOffline(t *testing.T) {
 			t.Errorf("renderer %s defaults to source %q", identifier, renderer.Source)
 		}
 	}
+	editor := configuration.Editor
+	if editor.Theme != ThemeAuto || editor.FontSizePixels != 17 || editor.LineWidthCharacters != 72 || editor.FontFamily != "" {
+		t.Errorf("editor = %+v", editor)
+	}
 }
 
 func TestMerge(t *testing.T) {
@@ -27,6 +31,8 @@ func TestMerge(t *testing.T) {
 	err := configuration.merge(`
 [editor]
 theme = "dark"
+font_family = "'Iosevka Aile', sans-serif"
+font_size_pixels = 19
 
 [modules.vim-mode]
 enabled = false
@@ -47,6 +53,9 @@ url = "http://localhost:8000"
 	}
 	if configuration.Editor.Theme != "dark" || !configuration.Editor.AutomaticSave {
 		t.Errorf("editor = %+v", configuration.Editor)
+	}
+	if editor := configuration.Editor; editor.FontFamily != "'Iosevka Aile', sans-serif" || editor.FontSizePixels != 19 || editor.LineWidthCharacters != 72 {
+		t.Errorf("editor = %+v", editor)
 	}
 	if configuration.Modules["vim-mode"].Enabled {
 		t.Error("vim-mode stays enabled")
@@ -81,6 +90,10 @@ func TestMergeRejectsMistakes(t *testing.T) {
 		"bundled without package": "[renderers.d2]\nsource = \"bundled\"",
 		"host name as address":    "[server]\nbind_address = \"localhost\"",
 		"enabled not boolean":     "[modules.outline]\nenabled = \"no\"",
+		"unknown theme":           "[editor]\ntheme = \"system\"",
+		"font size too small":     "[editor]\nfont_size_pixels = 4",
+		"line width too large":    "[editor]\nline_width_characters = 500",
+		"font family with a rule": "[editor]\nfont_family = \"serif; color: red\"",
 	} {
 		configuration := Default()
 		if err := configuration.merge(content); err == nil {

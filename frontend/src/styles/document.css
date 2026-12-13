@@ -11,9 +11,10 @@
   outline: none;
 }
 
+/* A file that is not Markdown is code, set a little smaller than prose. */
 .cm-scroller {
   font-family: var(--font-code);
-  font-size: 13px;
+  font-size: calc(var(--font-size) * 0.8);
   line-height: 1.5;
 }
 
@@ -96,15 +97,42 @@
   font-size: 13px;
 }
 
-/* A Markdown document reads as prose; only code is monospace. */
+/*
+ * A Markdown document reads as prose; only code is monospace. The column is
+ * as wide as the configured number of characters of running text, taking
+ * 0.48 of the font size as the width of an average character, plus the
+ * padding of the lines.
+ */
 .aun-editor[data-kind='markdown'] .cm-scroller {
   font-family: var(--font-prose);
-  font-size: 16px;
+  font-size: var(--font-size);
+  line-height: 1.6;
+}
+
+.aun-editor[data-kind='markdown'] .cm-scroller {
+  container-type: inline-size;
+}
+
+/*
+ * Diagrams and tables may be wider than a line of text is good to read.
+ * They grow out of the column into the room beside it: diagrams to both
+ * sides, tables to the right, so that they still start where the text does.
+ */
+.aun-rendered-block,
+.aun-table {
+  --room-beside: max(0px, (min(100cqw, 1000px) - 100%) / 2);
+}
+.aun-rendered-block {
+  margin-inline: calc(-1 * var(--room-beside));
+}
+.aun-table {
+  margin-right: calc(-2 * var(--room-beside));
 }
 
 .aun-editor[data-kind='markdown'] .cm-content {
-  max-width: 1012px;
+  max-width: calc(var(--line-width-characters) * 0.48em + 64px);
   margin: 0 auto;
+  padding-top: 40px;
 }
 
 .aun-editor-cursor-line {
@@ -170,31 +198,33 @@
 }
 .aun-heading-1 {
   font-size: 2em;
-  padding-top: 0.3em;
+  letter-spacing: -0.02em;
+  padding-top: 0.2em;
   padding-bottom: 0.3em;
   box-shadow: inset 0 -1px 0 var(--border-muted);
 }
 .aun-heading-2 {
   font-size: 1.5em;
-  padding-top: 0.5em;
+  letter-spacing: -0.01em;
+  padding-top: 0.8em;
   padding-bottom: 0.3em;
   box-shadow: inset 0 -1px 0 var(--border-muted);
 }
 .aun-heading-3 {
   font-size: 1.25em;
-  padding-top: 0.5em;
+  padding-top: 0.8em;
 }
 .aun-heading-4 {
-  font-size: 1em;
-  padding-top: 0.5em;
+  font-size: 1.1em;
+  padding-top: 0.6em;
 }
 .aun-heading-5 {
-  font-size: 0.875em;
-  padding-top: 0.5em;
+  font-size: 1em;
+  padding-top: 0.6em;
 }
 .aun-heading-6 {
-  font-size: 0.85em;
-  padding-top: 0.5em;
+  font-size: 0.9em;
+  padding-top: 0.6em;
   color: var(--foreground-muted);
 }
 
@@ -258,8 +288,11 @@
 }
 
 .aun-task-checkbox {
-  margin: 0 0.35em 0.2em 0;
+  width: 1em;
+  height: 1em;
+  margin: 0 0.35em 0.15em 0;
   vertical-align: middle;
+  accent-color: var(--accent);
 }
 
 .aun-rule {
@@ -275,14 +308,14 @@
   color: var(--foreground-muted);
   box-shadow: inset 0.25em 0 0 var(--border);
   margin-left: 32px;
-  padding-left: 1em;
+  padding-left: 1.2em;
 }
 
 .cm-editor .cm-line.aun-alert {
   --alert: var(--accent);
   box-shadow: inset 0.25em 0 0 var(--alert);
   margin-left: 32px;
-  padding-left: 1em;
+  padding-left: 1.2em;
 }
 .cm-editor .cm-line.aun-alert-tip {
   --alert: var(--success);
@@ -306,18 +339,20 @@
 .cm-editor .cm-line.aun-table-source {
   font-family: var(--font-code);
   font-size: 85%;
-  line-height: 1.45;
+  line-height: 1.55;
   background: var(--background-muted);
   margin: 0 32px;
   padding: 0 16px;
 }
-.cm-line.aun-code-first {
+.cm-editor .cm-line.aun-code-first {
   border-radius: 6px 6px 0 0;
+  padding-top: 8px;
 }
-.cm-line.aun-code-last {
+.cm-editor .cm-line.aun-code-last {
   border-radius: 0 0 6px 6px;
+  padding-bottom: 8px;
 }
-.cm-line.aun-code-first.aun-code-last {
+.cm-editor .cm-line.aun-code-first.aun-code-last {
   border-radius: 6px;
 }
 .aun-code-fence,
@@ -332,14 +367,18 @@
 }
 .aun-table table {
   border-collapse: collapse;
+  font-size: 0.95em;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
 }
 .aun-table th,
 .aun-table td {
-  padding: 6px 13px;
+  padding: 8px 14px;
   border: 1px solid var(--border);
 }
 .aun-table th {
   font-weight: 600;
+  background: var(--background-muted);
 }
 .aun-table tbody tr:nth-child(2n) {
   background: var(--background-muted);

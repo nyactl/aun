@@ -44,7 +44,7 @@ func start(t *testing.T, adjust func(*configuration.Configuration)) fixture {
 		Configuration: loaded,
 		Session:       opened,
 		Assets: fstest.MapFS{
-			"index.html":    {Data: []byte("<!doctype html><title>page</title>")},
+			"index.html":    {Data: []byte(`<!doctype html><html lang="en"><title>page</title>`)},
 			"assets/app.js": {Data: []byte("export {}")},
 		},
 		Logger: logger,
@@ -125,6 +125,26 @@ func TestTokenBecomesACookieScriptsCannotRead(t *testing.T) {
 	cookies := response.Cookies()
 	if len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteStrictMode {
 		t.Errorf("cookies = %+v", cookies)
+	}
+}
+
+func TestPageCarriesTheChosenTheme(t *testing.T) {
+	fixture := start(t, func(loaded *configuration.Configuration) { loaded.Editor.Theme = configuration.ThemeDark })
+	client := signedIn(t, fixture)
+	origin, _ := url.Parse(fixture.origin)
+	for _, test := range []struct{ stored, want string }{
+		{"", "dark"},
+		{"light", "light"},
+		{"auto", "auto"},
+		{`"><script>`, "dark"},
+	} {
+		if test.stored != "" {
+			client.Jar.SetCookies(origin, []*http.Cookie{{Name: themeCookie, Value: url.QueryEscape(test.stored), Path: "/"}})
+		}
+		_, body := get(t, client, fixture.origin+"/")
+		if want := `<html data-theme-mode="` + test.want + `" lang="en">`; !strings.Contains(body, want) {
+			t.Errorf("stored %q: page starts %q, want %s", test.stored, body, want)
+		}
 	}
 }
 

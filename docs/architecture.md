@@ -79,7 +79,9 @@ flowchart TB
   APPLICATION --> COMMANDS["commands: titles and shortcuts"]
   APPLICATION --> REGISTRY["module registry"]
   APPLICATION --> RENDERING["render service"]
-  APPLICATION --> SHELL["shell: status bar, sidebar, overlays, banners"]
+  APPLICATION --> SHELL["shell: status bar with toolbar, sidebar, overlays, banners"]
+  APPLICATION --> APPEARANCE["theme and typography"]
+  APPEARANCE --> SHELL
   PREVIEW --> RENDERING
   RENDERING --> REGISTRY
   REGISTRY -->|"dynamic import"| MODULE["module implementation"]
@@ -106,6 +108,30 @@ stateDiagram-v2
 ```
 
 A manifest declares the module's commands (with shortcuts) and renderers, so both exist for the rest of the page before the module is loaded. A manifest may name a startup option: when the configuration sets it, a module that normally waits for its command is loaded at startup, which is how the outline, the reading mode and the Vim mode can start switched on. The factory gets a context with the module's options, the editor, the shell, commands, rendering, the session state and the server interface.
+
+### Appearance
+
+Theme and typography belong to the core, because the page has to look right before any module is loaded.
+
+```mermaid
+flowchart LR
+  FILE[("configuration: theme, fonts, font size, line width")] --> SERVER["server"]
+  COOKIES[("cookies: aun-theme, aun-font-size")] --> SERVER
+  SERVER -->|"theme mode written into the page"| ROOT["root element: theme mode, custom properties"]
+  SERVER -->|"welcome: configuration"| CORE["theme.ts, typography.ts"]
+  COOKIES <--> CORE
+  CORE --> ROOT
+  ROOT --> STYLES["style sheets: light-dark() colours, font size, line width"]
+  CORE -->|"dark or not"| PREVIEW["live preview"] --> RENDERING["render service: outcome per theme"]
+  CONTROLS["toolbar controls, commands"] --> CORE
+```
+
+- A colour is one custom property with both values, `light-dark(light, dark)`. Which one applies follows `color-scheme`: both schemes in auto mode, so the browser follows the system without any script, and one scheme when the root element's `data-theme-mode` says light or dark. Code highlighting and KaTeX use these colours and need nothing else.
+- The theme mode comes from the configuration unless one was chosen in the page. The choice is kept in a cookie and not in local storage, because every run listens on another port and local storage belongs to one port. The server reads the cookie and writes the mode into the page it serves, so the first paint already has the right colours.
+- Diagrams are pictures with their colours drawn in. A render request says whether the theme is dark; when that changes, the live preview's widgets ask again, and the render service keeps the outcomes of both themes.
+- Font, font size and line width reach the style sheets as custom properties. The column of a Markdown document is `line_width_characters` times 0.48 of the font size wide, which is what an average character of running text takes. Diagrams and tables may grow out of the column into the room beside it.
+- Markup that the live preview hides must not change the height of its line: a line is as tall with its source shown as without. `e2e/tests/appearance.spec.ts` checks that for every kind of line.
+- The toolbar is a place of the shell, like the status bar it sits in: `addToolbarItem` for a place, `toolbarButton` for a button with a label.
 
 ### Rendering
 

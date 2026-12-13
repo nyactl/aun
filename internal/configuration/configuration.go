@@ -28,7 +28,20 @@ const (
 	ServerProtocolPlantUML = "plantuml"
 
 	VersionLatest = "latest"
+
+	ThemeAuto  = "auto"
+	ThemeLight = "light"
+	ThemeDark  = "dark"
 )
+
+// The page lets the font size be changed within these limits as well.
+const (
+	MinimumFontSizePixels = 12
+	MaximumFontSizePixels = 28
+)
+
+// Themes lists the values editor.theme accepts.
+var Themes = []string{ThemeAuto, ThemeLight, ThemeDark}
 
 type Configuration struct {
 	Server    Server              `toml:"server" json:"-"`
@@ -48,6 +61,10 @@ type Editor struct {
 	AutomaticSave                  bool   `toml:"automatic_save" json:"automaticSave"`
 	AutomaticSaveDelayMilliseconds int    `toml:"automatic_save_delay_milliseconds" json:"automaticSaveDelayMilliseconds"`
 	Theme                          string `toml:"theme" json:"theme"`
+	FontFamily                     string `toml:"font_family" json:"fontFamily"`
+	CodeFontFamily                 string `toml:"code_font_family" json:"codeFontFamily"`
+	FontSizePixels                 int    `toml:"font_size_pixels" json:"fontSizePixels"`
+	LineWidthCharacters            int    `toml:"line_width_characters" json:"lineWidthCharacters"`
 	FollowEditorCursor             bool   `toml:"follow_editor_cursor" json:"followEditorCursor"`
 	FollowEditorScroll             bool   `toml:"follow_editor_scroll" json:"followEditorScroll"`
 	RemoteImages                   bool   `toml:"remote_images" json:"remoteImages"`
@@ -81,7 +98,9 @@ func Default() Configuration {
 		Editor: Editor{
 			AutomaticSave:                  true,
 			AutomaticSaveDelayMilliseconds: 1000,
-			Theme:                          "system",
+			Theme:                          ThemeAuto,
+			FontSizePixels:                 17,
+			LineWidthCharacters:            72,
 			FollowEditorCursor:             true,
 			FollowEditorScroll:             true,
 		},
@@ -201,8 +220,22 @@ func (configuration *Configuration) validate() error {
 	if configuration.Server.Port < 0 || configuration.Server.Port > 65535 {
 		return fmt.Errorf("server.port %d is out of range", configuration.Server.Port)
 	}
-	if !slices.Contains([]string{"system", "light", "dark"}, configuration.Editor.Theme) {
-		return fmt.Errorf("editor.theme must be system, light or dark, not %q", configuration.Editor.Theme)
+	if !slices.Contains(Themes, configuration.Editor.Theme) {
+		return fmt.Errorf("editor.theme must be auto, light or dark, not %q", configuration.Editor.Theme)
+	}
+	if size := configuration.Editor.FontSizePixels; size < MinimumFontSizePixels || size > MaximumFontSizePixels {
+		return fmt.Errorf("editor.font_size_pixels must be between %d and %d, not %d", MinimumFontSizePixels, MaximumFontSizePixels, size)
+	}
+	if width := configuration.Editor.LineWidthCharacters; width < 40 || width > 200 {
+		return fmt.Errorf("editor.line_width_characters must be between 40 and 200, not %d", width)
+	}
+	for _, family := range []struct{ key, value string }{
+		{"editor.font_family", configuration.Editor.FontFamily},
+		{"editor.code_font_family", configuration.Editor.CodeFontFamily},
+	} {
+		if strings.ContainsAny(family.value, ";{}<>\\\n") {
+			return fmt.Errorf("%s must be a list of font names, not %q", family.key, family.value)
+		}
 	}
 	if configuration.Editor.AutomaticSaveDelayMilliseconds < 0 {
 		return errors.New("editor.automatic_save_delay_milliseconds must not be negative")
