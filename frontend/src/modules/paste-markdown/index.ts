@@ -33,10 +33,35 @@ export function isRichText(html: string): boolean {
   );
 }
 
+/**
+ * The link an address pasted over selected text turns that text into, or
+ * null if the clipboard holds no address or the selection is not plain text
+ * of one line.
+ */
+export function linkOver(selected: string, pasted: string): string | null {
+  const address = pasted.trim();
+  if (!/^(?:https?:\/\/|mailto:|www\.)\S+$/.test(address) || !/^[^\n[\]`]+$/.test(selected)) {
+    return null;
+  }
+  return `[${selected}](${address.startsWith('www.') ? `https://${address}` : address})`;
+}
+
 const pasteMarkdown: ModuleFactory = (context) => {
   context.editor.addExtension(
     EditorView.domEventHandlers({
       paste(event, view) {
+        const { main } = view.state.selection;
+        const link = linkOver(
+          view.state.sliceDoc(main.from, main.to),
+          event.clipboardData?.getData('text/plain') ?? '',
+        );
+        if (link !== null && !inCode(view.state)) {
+          view.dispatch(view.state.replaceSelection(link), {
+            userEvent: 'input.paste',
+            scrollIntoView: true,
+          });
+          return true;
+        }
         const html = event.clipboardData?.getData('text/html') ?? '';
         if (html === '' || inCode(view.state) || !isRichText(html)) {
           return false;

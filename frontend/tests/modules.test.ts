@@ -14,7 +14,7 @@ import { filterTitles } from '../src/modules/command-palette/filter';
 import { abbreviations, previewAt } from '../src/modules/hover-preview/lookup';
 import { collectHeadings, headingAt } from '../src/modules/outline/headings';
 import { htmlToMarkdown } from '../src/modules/paste-markdown/convert';
-import { isRichText } from '../src/modules/paste-markdown/index';
+import { isRichText, linkOver } from '../src/modules/paste-markdown/index';
 import { focusedLines } from '../src/modules/reading-mode/index';
 import { toggleChange } from '../src/modules/task-toggle/index';
 import { countWords, describeCount, readingMinutes } from '../src/modules/word-count/count';
@@ -180,6 +180,17 @@ describe('paste as Markdown', () => {
     expect(isRichText('<p>Just <b>bold</b></p>')).toBe(true);
     expect(isRichText('<div><span style="color:#000">const x = 1;</span></div>')).toBe(false);
     expect(isRichText('<div class="monaco-editor"><b>x</b></div>')).toBe(false);
+  });
+
+  it('turns selected text into a link when an address is pasted over it', () => {
+    expect(linkOver('the manual', 'https://example.com/manual')).toBe(
+      '[the manual](https://example.com/manual)',
+    );
+    expect(linkOver('site', ' www.example.com\n')).toBe('[site](https://www.example.com)');
+    expect(linkOver('', 'https://example.com')).toBeNull();
+    expect(linkOver('two\nlines', 'https://example.com')).toBeNull();
+    expect(linkOver('[linked]', 'https://example.com')).toBeNull();
+    expect(linkOver('words', 'not an address')).toBeNull();
   });
 });
 

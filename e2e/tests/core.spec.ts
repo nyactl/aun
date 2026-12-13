@@ -32,8 +32,8 @@ test('saves an edit and leaves every other byte of the file alone', async ({ pag
   await page.locator('.cm-line', { hasText: 'mixed ending' }).click();
   await page.keyboard.press('End');
   await page.keyboard.type('!');
+  await expect.poll(() => document.read()).toBe(original.replace('mixed ending', 'mixed ending!'));
   await expect(page.locator('[data-role="document-state"]')).toHaveText('saved');
-  expect(await document.read()).toBe(original.replace('mixed ending', 'mixed ending!'));
 });
 
 test('saves at once on the save shortcut', async ({ page, workspace }) => {

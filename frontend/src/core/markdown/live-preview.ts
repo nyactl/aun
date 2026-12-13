@@ -229,6 +229,12 @@ class Builder {
       case 'FootnoteLabel':
         this.mark(node.from, node.to, 'aun-footnote-label');
         return false;
+      case 'AbbreviationDefinition':
+        this.lineClass(node.from, 'aun-abbreviation-definition');
+        return true;
+      case 'AbbreviationLabel':
+        this.mark(node.from, node.to, 'aun-abbreviation-label');
+        return false;
       case 'Escape':
         if (!this.lineTouched(node.from)) {
           this.hide(node.from, node.from + 1);

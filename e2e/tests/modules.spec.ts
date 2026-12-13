@@ -107,6 +107,10 @@ test('previews links, footnotes and abbreviations on hover', async ({ page, work
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
   const preview = page.locator('.aun-hover-preview');
+  const definition = page.locator('.cm-line.aun-abbreviation-definition');
+  await expect(definition).toHaveText('*[HTML]: Hypertext Markup Language');
+  await expect(definition.locator('.aun-abbreviation-label')).toHaveText('*[HTML]:');
+  await expect(definition.locator('.aun-link, .tok-link')).toHaveCount(0);
 
   await page.locator('.aun-link', { hasText: 'link' }).hover();
   await expect(preview).toContainText('https://example.com/page');

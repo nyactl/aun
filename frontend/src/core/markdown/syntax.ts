@@ -1,5 +1,6 @@
 /**
- * Markdown syntax beyond CommonMark and GFM: footnotes and mathematics.
+ * Markdown syntax beyond CommonMark and GFM: footnotes, abbreviations and
+ * mathematics.
  * These extend the parser only; how the nodes look is the live preview's
  * business.
  */
@@ -73,6 +74,45 @@ export const footnotes: MarkdownConfig = {
       before: 'LinkReference',
       leaf(_context: BlockContext, leaf: LeafBlock): LeafBlockParser | null {
         return footnoteDefinitionStart.test(leaf.content) ? new FootnoteDefinitionParser() : null;
+      },
+    },
+  ],
+};
+
+const abbreviationDefinitionStart = /^\*\[[^\]\n]+\]:/;
+
+class AbbreviationDefinitionParser implements LeafBlockParser {
+  /** Every line is a definition of its own, so a second line ends the first. */
+  nextLine(context: BlockContext, _line: Line, leaf: LeafBlock): boolean {
+    return this.finish(context, leaf);
+  }
+
+  finish(context: BlockContext, leaf: LeafBlock): boolean {
+    const label = abbreviationDefinitionStart.exec(leaf.content);
+    if (label === null) {
+      return false;
+    }
+    context.addLeafElement(
+      leaf,
+      context.elt('AbbreviationDefinition', leaf.start, leaf.start + leaf.content.length, [
+        context.elt('AbbreviationLabel', leaf.start, leaf.start + label[0].length),
+      ]),
+    );
+    return true;
+  }
+}
+
+/** `*[HTML]: Hypertext Markup Language` definitions, one to a line. */
+export const abbreviations: MarkdownConfig = {
+  defineNodes: [{ name: 'AbbreviationDefinition', block: true }, { name: 'AbbreviationLabel' }],
+  parseBlock: [
+    {
+      name: 'AbbreviationDefinition',
+      before: 'LinkReference',
+      leaf(_context: BlockContext, leaf: LeafBlock): LeafBlockParser | null {
+        return abbreviationDefinitionStart.test(leaf.content)
+          ? new AbbreviationDefinitionParser()
+          : null;
       },
     },
   ],

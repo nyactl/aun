@@ -270,11 +270,13 @@
   font-size: 0.75em;
   color: var(--accent);
 }
-.aun-footnote-definition {
+.aun-footnote-definition,
+.aun-abbreviation-definition {
   font-size: 0.875em;
   color: var(--foreground-muted);
 }
-.aun-footnote-label {
+.aun-footnote-label,
+.aun-abbreviation-label {
   color: var(--accent);
 }
 
