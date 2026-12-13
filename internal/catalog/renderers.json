@@ -3,7 +3,8 @@
     "identifier": "mermaid",
     "package": "mermaid",
     "entry": "dist/mermaid.esm.min.mjs",
-    "languages": ["mermaid"]
+    "languages": ["mermaid"],
+    "themes": ["page", "default"]
   },
   {
     "identifier": "plantuml",

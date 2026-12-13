@@ -4,7 +4,7 @@
  */
 import { redo, undo } from '@codemirror/commands';
 import catalog from '@catalog/renderers.json';
-import { addAppearanceControls, appearanceCommands } from './appearance-controls';
+import { addAppearanceControls, appearanceCommands, commandButton } from './appearance-controls';
 import { CommandRegistry } from './commands';
 import type { Configuration } from './configuration';
 import { connect, type Connection } from './connection';
@@ -21,7 +21,7 @@ import { ModuleRegistry } from './modules/registry';
 import { protocolVersion, type ServerMessage, type SessionState, type Welcome } from './protocol';
 import { RenderService } from './rendering/render-service';
 import { serverApi } from './server-api';
-import { createShell, type Shell } from './shell/shell';
+import { createShell, type BannerAction, type Shell } from './shell/shell';
 import { Synchronizer, type SynchronizationStatus } from './synchronizer';
 import { Theme } from './theme';
 import { Typography } from './typography';
@@ -45,6 +45,15 @@ export function imageAddress(source: string, remoteImages: boolean): string | nu
   }
 }
 
+/**
+ * The commands that show the two sides of a conflict. The core does not
+ * know who provides them; where no module does, the banners do without.
+ */
+const differenceCommands = {
+  disk: 'diff-view.compare-disk',
+  shared: 'diff-view.compare-shared',
+};
+
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -64,6 +73,24 @@ class Application {
   private connected = true;
   private removeConflictBanner: (() => void) | null = null;
   private removeDiskBanner: (() => void) | null = null;
+  private removeConnectionBanner: (() => void) | null = null;
+
+  /**
+   * A banner that asks to choose between two sides offers to look at them
+   * first, if a module of the build can show them.
+   */
+  private showDifference(command: string): BannerAction[] {
+    return this.commands.list().some(({ identifier }) => identifier === command)
+      ? [
+          {
+            label: 'Show the difference',
+            run: () => {
+              void this.commands.run(command);
+            },
+          },
+        ]
+      : [];
+  }
   private readonly stateItem: HTMLElement;
 
   constructor(
@@ -150,10 +177,22 @@ class Application {
       },
     });
 
-    const nameItem = shell.addStatusItem('left', 0).element;
-    nameItem.textContent = description.name;
-    nameItem.title = description.path;
-    nameItem.classList.add('aun-status-name');
+    const name = window.document.createElement('button');
+    name.type = 'button';
+    name.className = 'aun-status-button aun-status-name';
+    name.textContent = description.name;
+    name.title = `${description.path} (click to copy the path)`;
+    name.addEventListener('click', () => {
+      void navigator.clipboard.writeText(description.path).then(
+        () => {
+          shell.notify('information', 'Copied the path of the file.');
+        },
+        (error: unknown) => {
+          shell.notify('error', `The path could not be copied: ${describe(error)}`);
+        },
+      );
+    });
+    shell.addStatusItem('left', 0).element.append(name);
     this.stateItem = shell.addStatusItem('left', 1).element;
     this.stateItem.dataset.role = 'document-state';
 
@@ -163,6 +202,16 @@ class Application {
     });
     for (const command of this.registry.commands()) {
       this.commands.register(command);
+    }
+    for (const declared of this.registry.toolbar()) {
+      const command = this.commands.list().find((known) => known.identifier === declared.command);
+      if (command !== undefined) {
+        shell.addToolbarItem(declared.order).element.append(
+          commandButton(declared.label, command, (identifier) => {
+            void this.commands.run(identifier);
+          }),
+        );
+      }
     }
     window.addEventListener(
       'keydown',
@@ -224,9 +273,23 @@ class Application {
     }
   }
 
+  /**
+   * Without the connection nothing typed would reach the file, so the
+   * document cannot be changed until the connection is back.
+   */
   setConnected(connected: boolean): void {
     this.connected = connected;
     this.showState();
+    this.editor.setReadOnly(!connected);
+    if (!connected && this.removeConnectionBanner === null) {
+      this.removeConnectionBanner = this.shell.showBanner(
+        'The connection to aun is lost, so the document cannot be changed until it is back; the page keeps trying.',
+        [],
+      );
+    } else if (connected && this.removeConnectionBanner !== null) {
+      this.removeConnectionBanner();
+      this.removeConnectionBanner = null;
+    }
   }
 
   private contextFor(manifest: ModuleManifest, welcome: Welcome): ModuleContext {
@@ -259,6 +322,7 @@ class Application {
             this.stateListeners.delete(listener);
           };
         },
+        sharedText: () => this.synchronizer.sharedText,
       },
       server: serverApi,
     };
@@ -272,6 +336,16 @@ class Application {
       run: () => {
         this.synchronizer.flush();
         this.connection.send({ type: 'save', force: false });
+      },
+    });
+    this.commands.register({
+      identifier: 'banner.focus',
+      title: 'Go to the message above the document',
+      shortcut: 'Alt-b',
+      run: () => {
+        if (!this.shell.focusBanner()) {
+          this.shell.notify('information', 'There is no message above the document.');
+        }
       },
     });
     this.commands.register({
@@ -344,16 +418,19 @@ class Application {
 
     if (state.diskConflict && this.removeDiskBanner === null) {
       this.removeDiskBanner = this.shell.showBanner(
-        'The file changed on disk in a way that conflicts with the unsaved changes here.',
+        'The file changed on disk in the same place as the unsaved changes here.',
         [
+          ...this.showDifference(differenceCommands.disk),
           {
             label: 'Overwrite the file',
+            kind: 'danger',
             run: () => {
               this.connection.send({ type: 'save', force: true });
             },
           },
           {
             label: 'Load the file from disk',
+            kind: 'danger',
             run: () => {
               this.connection.send({ type: 'reload' });
             },
@@ -371,16 +448,19 @@ class Application {
     if (status === 'conflict' && this.removeConflictBanner === null) {
       const other = this.state.editorAttached ? 'in the editor' : 'outside this page';
       this.removeConflictBanner = this.shell.showBanner(
-        `Your changes overlap with a change made ${other}. Nothing was overwritten.`,
+        `Your changes overlap with a change made ${other}; neither side is lost until you choose.`,
         [
+          ...this.showDifference(differenceCommands.shared),
           {
             label: 'Keep my changes',
+            kind: 'danger',
             run: () => {
               this.synchronizer.resolveConflict('mine');
             },
           },
           {
             label: 'Discard my changes',
+            kind: 'danger',
             run: () => {
               this.synchronizer.resolveConflict('theirs');
             },

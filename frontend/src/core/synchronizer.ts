@@ -64,6 +64,11 @@ export class Synchronizer {
     return this.sent !== null || this.dirty ? 'pending' : 'synchronized';
   }
 
+  /** The text as the server last had it. */
+  get sharedText(): string {
+    return this.confirmedText;
+  }
+
   get revision(): number {
     return this.confirmedRevision;
   }

@@ -66,6 +66,12 @@ test('highlights code blocks and copies their code', async ({ page, workspace, c
   const code = page.locator('.cm-line.aun-code', { hasText: 'const answer' });
   await expect(code.locator('.tok-keyword')).toHaveText('const');
   await expect(page.locator('.aun-code-tools .aun-code-language')).toHaveText('js');
+  // The edge of a control stands out 3:1 from the page in both themes.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('.aun-code-copy')).toHaveCSS('border-top-color', 'rgb(129, 139, 152)');
+  await expect(page.locator('.aun-code-copy')).toHaveCSS('opacity', '1');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('.aun-code-copy')).toHaveCSS('border-top-color', 'rgb(101, 108, 118)');
   await page.locator('.aun-code-copy').click();
   await expect(page.locator('.aun-code-copy')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('const answer = 42;');
@@ -177,6 +183,11 @@ test('folds an alert down to its title', async ({ page, workspace }) => {
   await page.locator('.aun-alert-fold').click();
   await expect(page.locator('.cm-content')).not.toContainText('The body of the note.');
   await expect(page.locator('.aun-alert-label')).toHaveText('Note');
+  await expect(page.locator('.aun-alert-label svg')).toBeVisible();
+  const fold = page.getByRole('button', { name: 'Unfold the alert' });
+  expect((await fold.boundingBox())?.width).toBeGreaterThanOrEqual(24);
+  await fold.hover();
+  await expect(fold).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.locator('.aun-alert-fold').click();
   await expect(page.locator('.cm-content')).toContainText('The body of the note.');
 });
@@ -273,6 +284,62 @@ test('counts words and the selection', async ({ page, workspace }) => {
   await expect(count).toHaveText('2 words selected');
 });
 
+test('opens the palette and the outline with their toolbar buttons', async ({
+  page,
+  workspace,
+}) => {
+  const document = await workspace.open('guide.md', sample);
+  await show(page, document);
+  const toolbar = page.getByRole('toolbar', { name: 'View' });
+  const commands = toolbar.getByRole('button', { name: /^Show all commands \(/ });
+  const outline = toolbar.getByRole('button', { name: /^Toggle the outline \(/ });
+  await expect(commands).toHaveText('Commands');
+  await expect(outline).toHaveText('Outline');
+  await expect(toolbar.locator('button').first()).toHaveText('Commands');
+
+  await commands.click();
+  await expect(page.locator('.aun-palette-input')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await outline.click();
+  await expect(page.locator('.aun-outline-item')).toHaveCount(3);
+  await outline.click();
+  await expect(page.locator('.aun-outline-item').first()).toBeHidden();
+});
+
+test('lays the outline over the document in a narrow window and closes it on a choice', async ({
+  page,
+  workspace,
+}) => {
+  const document = await workspace.open('guide.md', sample);
+  await show(page, document);
+  const column = async () => (await page.locator('.cm-content').boundingBox())?.x ?? 0;
+  const sidebar = page.locator('.aun-sidebar');
+
+  await page.setViewportSize({ width: 800, height: 700 });
+  const alone = await column();
+  await page.keyboard.press('Alt+o');
+  await expect(sidebar).toBeVisible();
+  expect(await column()).toBe(alone);
+  const fold = page.locator('.aun-outline-fold').first();
+  expect((await fold.boundingBox())?.width).toBe(24);
+  expect((await fold.boundingBox())?.height).toBe(24);
+  await page.locator('.aun-outline-link', { hasText: 'Tasks' }).click();
+  await expect(sidebar).toBeHidden();
+  await expect(page.locator('.cm-editor')).toHaveClass(/cm-focused/);
+
+  // With room for both, the outline stands beside the document and stays.
+  await page.setViewportSize({ width: 1280, height: 700 });
+  const wide = await column();
+  await page.keyboard.press('Alt+o');
+  await expect(sidebar).toBeVisible();
+  expect(await column()).toBeGreaterThan(wide);
+  await page.locator('.aun-outline-link', { hasText: 'Tasks' }).click();
+  await expect(sidebar).toBeVisible();
+  const current = page.locator('.aun-outline-item[aria-current]');
+  await expect(current).toHaveText(/Tasks/);
+  await expect(current).toHaveCSS('box-shadow', /inset/);
+});
+
 test('offers every command in the palette and runs the chosen one', async ({ page, workspace }) => {
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
@@ -280,9 +347,26 @@ test('offers every command in the palette and runs the chosen one', async ({ pag
   const items = page.locator('.aun-palette-item');
   await expect(items.filter({ hasText: 'Save' })).toHaveCount(1);
   for (const item of await items.all()) {
-    await expect(item.locator('kbd')).not.toBeEmpty();
+    await expect(item.locator('kbd').first()).not.toBeEmpty();
   }
+  const titles = await items.locator('span:first-child').allTextContents();
+  expect(titles).toEqual([...titles].sort((one, other) => one.localeCompare(other)));
+  await expect(items.filter({ hasText: 'Save' }).locator('kbd')).toHaveCount(2);
+  await expect(items.locator('kbd').first()).toHaveCSS('font-size', '13px');
+
+  // The row under the pointer and the chosen row look different.
+  await items.nth(3).hover();
+  const background = (index: number) =>
+    items.nth(index).evaluate((item) => getComputedStyle(item).backgroundColor);
+  expect(await background(3)).not.toBe(await background(0));
+  expect(await background(3)).not.toBe(await background(5));
+  await expect(items.first()).toHaveAttribute('aria-selected', 'true');
+
+  await page.locator('.aun-palette-input').fill('no such command');
+  await expect(page.locator('.aun-palette-none')).toHaveText('No command matches');
+  await expect(items).toHaveCount(0);
   await page.locator('.aun-palette-input').fill('outline');
+  await expect(page.locator('.aun-palette-none')).toBeHidden();
   await expect(items).toHaveCount(1);
   await page.keyboard.press('Enter');
   await expect(page.locator('.aun-palette')).toHaveCount(0);
@@ -295,14 +379,47 @@ test('switches reading mode and focus mode', async ({ page, workspace }) => {
   const editor = page.locator('.cm-editor');
   const width = async () => (await page.locator('.cm-content').boundingBox())?.width ?? 0;
   const before = await width();
+  const status = page.locator('.aun-status');
+  const heading = page.locator('.cm-line.aun-heading-1');
+  await heading.click();
+  await expect(heading).toHaveText('# Guide');
+
   await page.keyboard.press('Alt+r');
   await expect(editor).toHaveClass(/aun-reading-mode/);
   expect(await width()).toBeLessThan(before);
+  await expect(page.locator('.cm-content')).toHaveCSS('font-family', /serif/);
+  await expect(page.locator('.aun-notification')).toContainText('Reading mode.');
+
+  // No markup shows, wherever the cursor is, and the text can still be edited.
+  await expect(heading).toHaveText('Guide');
+  await page.keyboard.press('End');
+  await page.keyboard.type(' book');
+  await expect(heading).toHaveText('Guide book');
+  await expect(page.locator(state)).toHaveText('saved');
+  expect(await document.read()).toContain('# Guide book\n');
+
+  // The status bar is out of sight until Escape or the pointer at the bottom edge asks for it.
+  await page.mouse.move(400, 300);
+  await expect(status).not.toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(status).toBeInViewport();
+  await expect(status.getByRole('button', { name: 'Leave reading mode' })).toBeVisible();
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  await page.mouse.move(viewport.width / 2, viewport.height - 4);
+  await status.getByRole('button', { name: 'Leave reading mode' }).click();
+  await expect(editor).not.toHaveClass(/aun-reading-mode/);
+  await expect(status).toBeInViewport();
+  await expect(status.getByRole('button', { name: 'Leave reading mode' })).toHaveCount(0);
+  await page.locator('.cm-line', { hasText: 'Guide book' }).click();
+  await expect(heading).toHaveText('# Guide book');
+  await page.keyboard.press('Alt+r');
+  await expect(status).not.toBeInViewport({ timeout: 10_000 });
 
   await page.locator('.cm-line', { hasText: 'The end.' }).click();
   await page.keyboard.press('Alt+f');
   await expect(page.locator('.cm-line', { hasText: 'The end.' })).toHaveCSS('opacity', '1');
-  await expect(page.locator('.cm-line.aun-heading-1')).toHaveCSS('opacity', '0.3');
+  // Dimmed, but still to be read: about 3:1 against the page.
+  await expect(page.locator('.cm-line.aun-heading-1')).toHaveCSS('opacity', '0.45');
   await page.keyboard.press('Alt+f');
   await page.keyboard.press('Alt+r');
   await expect(editor).not.toHaveClass(/aun-reading-mode|aun-focus-mode/);
@@ -313,10 +430,19 @@ test('edits with Vim key bindings when they are switched on', async ({ page, wor
   await show(page, document);
   await page.locator('.cm-line', { hasText: 'second' }).click();
   await page.keyboard.press('Alt+m');
-  await expect(page.locator('[data-role="vim-mode"]')).toHaveText('VIM');
+  const mode = page.locator('[data-role="vim-mode"]');
+  await expect(mode).toHaveText('NORMAL');
+  await expect(page.locator('.cm-vim-panel')).toHaveCount(0);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('.cm-fat-cursor').first()).toHaveCSS(
+    'background-color',
+    'rgb(9, 105, 218)',
+  );
   await page.keyboard.type('ddk');
   await page.keyboard.type('Azero');
+  await expect(mode).toHaveText('INSERT');
   await page.keyboard.press('Escape');
+  await expect(mode).toHaveText('NORMAL');
   await expect(page.locator(state)).toHaveText('saved');
   expect(await document.read()).toBe('firstzero\nthird\n');
 
@@ -360,6 +486,10 @@ test('offers a plain text file only the modules that fit it', async ({ page, wor
   await expect(items.filter({ hasText: 'Toggle Vim key bindings' })).toHaveCount(1);
   await expect(items.filter({ hasText: 'outline' })).toHaveCount(0);
   await expect(items.filter({ hasText: 'reading mode' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const toolbar = page.getByRole('toolbar', { name: 'View' });
+  await expect(toolbar.getByRole('button', { name: /^Show all commands/ })).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: /^Toggle the outline/ })).toHaveCount(0);
 });
 
 test.describe('diff view', () => {
@@ -398,6 +528,11 @@ test.describe('diff view', () => {
     await expect(body.locator('.cm-merge-b .cm-changedLine')).toHaveText('TWO');
     await expect(body.locator('.cm-collapsedLines').first()).toBeVisible();
     await expect(page.locator('#aun-diff-revisions option')).toHaveCount(2);
+    await expect(page.locator('.aun-diff-title')).toHaveText(['HEAD', 'Now']);
+    const input = page.locator('.aun-diff-controls input');
+    await expect(input).toHaveCSS('border-top-left-radius', '6px');
+    await expect(page.locator('[data-role="diff-layout"]')).toHaveClass(/aun-button/);
+    expect((await input.boundingBox())?.x).toBeGreaterThanOrEqual(100);
 
     await page.locator('[data-role="diff-layout"]').click();
     await expect(body).toHaveAttribute('data-layout', 'unified');
@@ -413,6 +548,60 @@ test.describe('diff view', () => {
     await expect(page.locator('.aun-diff-status')).toContainText('does not exist');
     await page.keyboard.press('Escape');
     await expect(page.locator('.aun-diff')).toHaveCount(0);
+  });
+
+  test('follows the document while it is open', async ({ page, workspace }) => {
+    await git(workspace.directory, 'init', '--quiet');
+    await workspace.file('note.md', committed);
+    await git(workspace.directory, 'add', 'note.md');
+    await git(workspace.directory, 'commit', '--quiet', '-m', 'write the note');
+    const document = await workspace.open('note.md', committed);
+    await show(page, document);
+
+    await page.keyboard.press('Alt+d');
+    const body = page.locator('.aun-diff-body');
+    await expect(page.locator('.aun-diff-status')).toHaveText('No differences to HEAD.');
+
+    // A change from outside the page, as an attached editor or the disk makes it.
+    await document.write(committed.replace('nine', 'NINE'));
+    await expect(body.locator('.cm-merge-b .cm-changedLine')).toHaveText('NINE');
+    await expect(body.locator('.cm-merge-a .cm-changedLine')).toHaveText('nine');
+    await expect(page.locator('.aun-diff-status')).toHaveText('');
+
+    await page.locator('[data-role="diff-layout"]').click();
+    await document.write(committed.replace('nine', 'NINE').replace('two', 'TWO'));
+    await expect(body.locator('.cm-changedLine')).toHaveText(['TWO', 'NINE']);
+    await document.write(committed);
+    await expect(page.locator('.aun-diff-status')).toHaveText('No differences to HEAD.');
+    await expect(body.locator('.cm-changedLine')).toHaveCount(0);
+  });
+
+  test('shows both sides of a conflict with the file on disk before one is chosen', async ({
+    page,
+    workspace,
+  }) => {
+    await workspace.configure('[editor]\nautomatic_save = false\n');
+    const document = await workspace.open('note.md', 'alpha\nbeta\ngamma\n');
+    await show(page, document);
+    await page.locator('.cm-line', { hasText: 'alpha' }).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' mine');
+    await expect(page.locator(state)).toHaveText('unsaved');
+    // The page reads "unsaved" before the server has the change, and only
+    // then is a change on disk a conflict with the file.
+    await page.waitForTimeout(500);
+    await document.write('alpha theirs\nbeta\ngamma\n');
+
+    const banner = page.locator('.aun-banner');
+    await banner.getByRole('button', { name: 'Show the difference' }).click();
+    const body = page.locator('.aun-diff-body');
+    await expect(page.locator('.aun-diff-title')).toHaveText(['On disk', 'Now']);
+    await expect(page.locator('.aun-diff-revision')).toBeHidden();
+    await expect(body.locator('.cm-merge-a .cm-changedLine')).toHaveText('alpha theirs');
+    await expect(body.locator('.cm-merge-b .cm-changedLine')).toHaveText('alpha mine');
+    await page.keyboard.press('Escape');
+    await expect(banner).toBeVisible();
+    expect(await document.read()).toBe('alpha theirs\nbeta\ngamma\n');
   });
 
   test('says so when the file is not in a repository', async ({ page, workspace }) => {

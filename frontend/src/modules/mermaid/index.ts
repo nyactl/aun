@@ -4,7 +4,9 @@ import {
   type RenderRequest,
   type Renderer,
   type RendererImplementation,
+  type RendererSettings,
 } from '../../core/rendering/renderer';
+import { pageTheme } from './page-theme';
 
 /** The part of mermaid's interface this driver uses; versions 10 to 13 share it. */
 interface MermaidLibrary {
@@ -22,7 +24,7 @@ function failure(error: unknown): RenderFailure {
   return new RenderFailure(message, line === undefined ? null : Number(line));
 }
 
-function create(library: MermaidLibrary): Renderer {
+function create(library: MermaidLibrary, settings: RendererSettings): Renderer {
   const mermaid = library.default;
   // mermaid keeps the diagram being drawn in module state, so one render
   // has to finish before the next starts.
@@ -34,7 +36,9 @@ function create(library: MermaidLibrary): Renderer {
       startOnLoad: false,
       securityLevel: 'strict',
       suppressErrorRendering: true,
-      theme: request.dark ? 'dark' : 'default',
+      ...(settings.theme === 'page'
+        ? pageTheme(request.dark)
+        : { theme: request.dark ? 'dark' : 'default' }),
     });
     try {
       return (await mermaid.render(identifier, request.source)).svg;

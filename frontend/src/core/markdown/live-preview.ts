@@ -10,6 +10,7 @@
 import { syntaxTree } from '@codemirror/language';
 import {
   EditorSelection,
+  Facet,
   Prec,
   countColumn,
   StateEffect,
@@ -23,6 +24,7 @@ import { Decoration, EditorView, keymap, type DecorationSet } from '@codemirror/
 import type { SyntaxNode, SyntaxNodeRef } from '@lezer/common';
 import { renderableAt, type Renderable } from './renderables';
 import {
+  AlertLabelWidget,
   CheckboxWidget,
   ImageWidget,
   RenderedWidget,
@@ -39,7 +41,20 @@ const setFocused = StateEffect.define<boolean>();
 
 const engage = StateEffect.define();
 
+const revealMarkup = Facet.define<boolean, boolean>({
+  combine: (values) => values.every((value) => value),
+});
+
+/**
+ * While this extension is in the editor the preview shows no markup at all,
+ * wherever the cursor is, and no block opens its source. The text can still
+ * be edited.
+ */
+export const neverRevealMarkup: Extension = revealMarkup.of(false);
+
 interface PreviewState {
+  /** Whether markup shows where the cursor is. */
+  readonly revealing: boolean;
   readonly focused: boolean;
   /**
    * Whether a key was pressed, the document was clicked or a place in it
@@ -448,7 +463,7 @@ class Builder {
       const marker = firstLine.text.indexOf('[');
       this.ranges.push(
         Decoration.replace({
-          widget: new SymbolWidget('aun-alert-label', alertTitles[kind] ?? kind),
+          widget: new AlertLabelWidget(kind, alertTitles[kind] ?? kind),
         }).range(firstLine.from + marker, firstLine.to),
       );
     }
@@ -601,7 +616,8 @@ class Builder {
       opening === undefined || closing === undefined
         ? ''
         : this.state.doc.sliceString(opening.to, closing.from);
-    const widget = new ImageWidget(this.services.imageAddress(this.slice(address)), alternative);
+    const source = this.slice(address);
+    const widget = new ImageWidget(source, this.services.imageAddress(source), alternative);
     if (this.touched(node.from, node.to) || !this.onOneLine(node.from, node.to)) {
       this.ranges.push(Decoration.widget({ widget, side: 1 }).range(node.to));
     } else {
@@ -654,6 +670,7 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
   const field = StateField.define<PreviewState>({
     create(state) {
       return {
+        revealing: false,
         focused: false,
         engaged: false,
         dark,
@@ -665,6 +682,7 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
       const byUser = transaction.annotation(Transaction.userEvent) !== undefined;
       engaged ||= byUser;
       // An edit at a block goes into its source, which has to show then.
+      const allowed = transaction.state.facet(revealMarkup);
       let showBlockSource = value.open !== null || (byUser && transaction.docChanged);
       for (const effect of transaction.effects) {
         if (effect.is(openBlock)) {
@@ -677,9 +695,10 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
           isDark = effect.value;
         }
       }
-      const revealing = focused && engaged;
+      showBlockSource &&= allowed;
+      const revealing = focused && engaged && allowed;
       const unchanged =
-        revealing === (value.focused && value.engaged) &&
+        revealing === value.revealing &&
         showBlockSource === (value.open !== null) &&
         isDark === value.dark &&
         !transaction.docChanged &&
@@ -691,6 +710,7 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
           : { ...value, focused, engaged };
       }
       return {
+        revealing,
         focused,
         engaged,
         dark: isDark,

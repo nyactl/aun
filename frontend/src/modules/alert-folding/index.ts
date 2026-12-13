@@ -76,6 +76,7 @@ class FoldToggle extends WidgetType {
     button.className = 'aun-alert-fold';
     button.textContent = this.folded ? '▸' : '▾';
     button.title = this.folded ? 'Unfold the alert' : 'Fold the alert';
+    button.setAttribute('aria-label', button.title);
     button.setAttribute('aria-expanded', String(!this.folded));
     button.addEventListener('mousedown', (event) => {
       event.preventDefault();

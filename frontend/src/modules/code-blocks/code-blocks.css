@@ -14,17 +14,15 @@
 
 .aun-code-copy {
   padding: 0 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: 6px;
   background: var(--background);
   color: var(--foreground-muted);
   font: inherit;
   cursor: pointer;
-  opacity: 0.6;
 }
 
 .aun-code-copy:hover,
 .aun-code-copy:focus-visible {
-  opacity: 1;
   color: var(--foreground);
 }

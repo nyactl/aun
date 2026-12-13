@@ -14,6 +14,8 @@ type Renderer struct {
 	Entry      string   `json:"entry"`
 	Stylesheet string   `json:"stylesheet,omitempty"`
 	Languages  []string `json:"languages"`
+	// Themes lists the looks the renderer can draw in; the first is the default.
+	Themes []string `json:"themes,omitempty"`
 }
 
 //go:embed renderers.json

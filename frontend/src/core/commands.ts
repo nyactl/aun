@@ -82,8 +82,8 @@ export function shortcutMatches(shortcut: string, event: KeyboardEvent): boolean
   );
 }
 
-/** The shortcut as the platform writes it, for menus and the palette. */
-export function formatShortcut(shortcut: string): string {
+/** The keys of a shortcut as the platform names them, one entry per key. */
+export function shortcutKeys(shortcut: string): string[] {
   const names: Record<string, string> = {
     Plus: '+',
     Minus: '−',
@@ -91,8 +91,12 @@ export function formatShortcut(shortcut: string): string {
       ? { Mod: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧' }
       : { Mod: 'Ctrl', Control: 'Ctrl', Alt: 'Alt', Shift: 'Shift' }),
   };
-  const parts = shortcut.split('-').map((part) => names[part] ?? part.toUpperCase());
-  return parts.join(isApple ? '' : '+');
+  return shortcut.split('-').map((part) => names[part] ?? part.toUpperCase());
+}
+
+/** The shortcut as the platform writes it, for tooltips and messages. */
+export function formatShortcut(shortcut: string): string {
+  return shortcutKeys(shortcut).join(isApple ? '' : '+');
 }
 
 export class CommandRegistry {

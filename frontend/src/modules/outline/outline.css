@@ -6,13 +6,14 @@
 
 .aun-outline-item {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   padding-left: calc((var(--aun-outline-level) - 1) * 12px);
   border-radius: 6px;
 }
 
 .aun-outline-item[aria-current] {
   background: var(--accent-muted);
+  box-shadow: inset 2px 0 var(--accent);
 }
 
 .aun-outline-fold,
@@ -25,9 +26,19 @@
 }
 
 .aun-outline-fold {
-  width: 20px;
+  flex: none;
+  width: 24px;
+  height: 24px;
   padding: 0;
+  border-radius: 6px;
   color: var(--foreground-muted);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.aun-outline-fold:hover {
+  background: var(--background-inset);
+  color: var(--foreground);
 }
 
 .aun-outline-fold:disabled {

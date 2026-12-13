@@ -1,3 +1,5 @@
+import { modeName } from '../src/modules/vim-mode/index';
+import { hexadecimal, themeVariables } from '../src/modules/mermaid/page-theme';
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
@@ -34,6 +36,45 @@ const zeroWidthSpace = String.fromCharCode(0x200b);
 const byteOrderMark = String.fromCharCode(0xfeff);
 const leftQuote = String.fromCharCode(0x201c);
 const rightQuote = String.fromCharCode(0x201d);
+
+describe('the name of the Vim mode', () => {
+  it('is the one Vim shows', () => {
+    expect(modeName({ mode: 'normal' })).toBe('NORMAL');
+    expect(modeName({ mode: 'insert', subMode: '' })).toBe('INSERT');
+    expect(modeName({ mode: 'visual', subMode: 'linewise' })).toBe('VISUAL LINE');
+    expect(modeName({ mode: 'visual', subMode: 'blockwise' })).toBe('VISUAL BLOCK');
+  });
+});
+
+describe('the mermaid page theme', () => {
+  it('turns the colours the browser reports into the form mermaid reads', () => {
+    expect(hexadecimal('rgb(31, 35, 40)')).toBe('#1f2328');
+    expect(hexadecimal('rgba(13 17 23 / 0.5)')).toBe('#0d1117');
+    expect(hexadecimal('#ffffff')).toBe('#ffffff');
+  });
+
+  it('draws nodes, lines and text in the colours of the page', () => {
+    const variables = themeVariables(
+      {
+        foreground: '#1f2328',
+        foregroundMuted: '#59636e',
+        background: '#ffffff',
+        backgroundInset: '#eff2f5',
+        border: '#d1d9e0',
+      },
+      'Inter, sans-serif',
+      false,
+    );
+    expect(variables).toMatchObject({
+      darkMode: false,
+      fontFamily: 'Inter, sans-serif',
+      background: '#ffffff',
+      primaryColor: '#eff2f5',
+      primaryTextColor: '#1f2328',
+      lineColor: '#59636e',
+    });
+  });
+});
 
 describe('word count', () => {
   it('counts words, not markup or punctuation', () => {

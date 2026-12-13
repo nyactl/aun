@@ -1,4 +1,4 @@
-import { formatShortcut } from '../../core/commands';
+import { shortcutKeys } from '../../core/commands';
 import type { ModuleFactory } from '../../core/modules/module';
 import { filterTitles } from './filter';
 import './command-palette.css';
@@ -13,7 +13,8 @@ const commandPalette: ModuleFactory = (context) => {
     isOpen = true;
     const commands = context.commands
       .list()
-      .filter((command) => command.identifier !== 'command-palette.open');
+      .filter((command) => command.identifier !== 'command-palette.open')
+      .sort((one, other) => one.title.localeCompare(other.title));
     const overlay = context.shell.openOverlay({
       title: 'Commands',
       size: 'dialog',
@@ -24,14 +25,17 @@ const commandPalette: ModuleFactory = (context) => {
     overlay.element.classList.add('aun-palette');
     const input = document.createElement('input');
     input.type = 'text';
-    input.className = 'aun-palette-input';
+    input.className = 'aun-field aun-palette-input';
     input.placeholder = 'Type to find a command';
     input.spellcheck = false;
     input.setAttribute('aria-label', 'Find a command');
     const list = document.createElement('ul');
     list.className = 'aun-palette-list';
     list.setAttribute('role', 'listbox');
-    overlay.element.append(input, list);
+    const none = document.createElement('p');
+    none.className = 'aun-palette-none';
+    none.textContent = 'No command matches';
+    overlay.element.append(input, list, none);
 
     let shown: number[] = [];
     let selected = 0;
@@ -46,6 +50,8 @@ const commandPalette: ModuleFactory = (context) => {
     };
 
     const render = (): void => {
+      none.hidden = shown.length > 0;
+      list.hidden = shown.length === 0;
       list.replaceChildren(
         ...shown.map((commandIndex, position) => {
           const command = commands[commandIndex];
@@ -55,8 +61,13 @@ const commandPalette: ModuleFactory = (context) => {
           item.setAttribute('aria-selected', String(position === selected));
           const title = document.createElement('span');
           title.textContent = command?.title ?? '';
-          const shortcut = document.createElement('kbd');
-          shortcut.textContent = command === undefined ? '' : formatShortcut(command.shortcut);
+          const shortcut = document.createElement('span');
+          shortcut.className = 'aun-palette-shortcut';
+          for (const key of command === undefined ? [] : shortcutKeys(command.shortcut)) {
+            const cap = document.createElement('kbd');
+            cap.textContent = key;
+            shortcut.append(cap);
+          }
           item.append(title, shortcut);
           item.addEventListener('mousedown', (event) => {
             event.preventDefault();

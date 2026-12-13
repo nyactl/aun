@@ -8,6 +8,8 @@ export interface RendererConfiguration {
   /** A pinned version, "latest", or empty for whatever the source offers. */
   readonly version: string;
   readonly languages: readonly string[];
+  /** One of the looks the catalog lists for the renderer, or empty if it has none. */
+  readonly theme: string;
 }
 
 export interface ModuleConfiguration {

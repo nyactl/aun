@@ -188,6 +188,7 @@ A renderer is bound to the languages of fenced code blocks. The browser renderer
 source = "bundled"           # "bundled", "cached", "cdn" or "server"
 version = ""                 # for "cached" and "cdn": a version or "latest"
 languages = ["mermaid"]
+theme = "page"               # mermaid only: "page" or "default"
 ```
 
 | Source    | Where the renderer comes from                                                                       |
@@ -198,6 +199,8 @@ languages = ["mermaid"]
 | `server`  | A rendering server draws the block; needs `url`, and `server_protocol` (`"kroki"` or `"plantuml"`). |
 
 If a `cached` or `cdn` version cannot be loaded, the block is drawn with the bundled copy and says so.
+
+With `theme = "page"` mermaid draws in the colours and the font of the page, in the light and in the dark theme. `theme = "default"` gives mermaid's own look.
 
 A newer mermaid without a new aun:
 

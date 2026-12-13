@@ -12,6 +12,8 @@
   --background-inset: light-dark(#eff2f5, #010409);
   --border: light-dark(#d1d9e0, #3d444d);
   --border-muted: light-dark(#d1d9e0b3, #3d444db3);
+  /* The edge of a button or a field, which has to stand out 3:1 from the page; dividers need not. */
+  --border-control: light-dark(#818b98, #656c76);
   --accent: light-dark(#0969da, #4493f8);
   --accent-muted: light-dark(#ddf4ff, #388bfd1a);
   --success: light-dark(#1a7f37, #3fb950);
@@ -87,6 +89,25 @@ body {
   font-size: 14px;
 }
 
+/*
+ * In a narrow window the sidebar would take the text's room, so it lies
+ * over the document. The width is the one the shell reports as "overlaid".
+ */
+@media (max-width: 900px) {
+  .aun-body {
+    position: relative;
+  }
+
+  .aun-sidebar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    box-shadow: 0 8px 24px #00000052;
+  }
+}
+
 .aun-sidebar-title,
 .aun-overlay-title {
   display: flex;
@@ -111,6 +132,33 @@ body {
   color: var(--foreground-muted);
   font-size: 12px;
   line-height: 20px;
+}
+
+/*
+ * Out of sight below the window. The strip above the bar is part of it, so
+ * the pointer at the bottom edge of the window brings the bar back.
+ */
+.aun-status-hidden {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  transform: translateY(100%);
+  transition: transform 150ms;
+}
+
+.aun-status-hidden::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 16px;
+}
+
+.aun-status-hidden:is(:hover, :focus-within, .aun-status-peek) {
+  transform: none;
 }
 
 .aun-status-group {
@@ -152,6 +200,10 @@ body {
   cursor: pointer;
 }
 
+.aun-toolbar-text-button {
+  padding: 0 8px;
+}
+
 .aun-toolbar-button:hover:not(:disabled) {
   background: var(--background-inset);
   color: var(--foreground);
@@ -178,6 +230,21 @@ body {
 .aun-status-name {
   color: var(--foreground);
   font-weight: 600;
+}
+
+/* A dot says the state before the word is read. */
+[data-role='document-state']::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+[data-role='document-state'][data-state='saved']::before {
+  background: var(--success);
 }
 
 [data-role='document-state'][data-state='unsaved'] {
@@ -207,7 +274,7 @@ body {
 }
 
 .aun-button {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: 6px;
   background: var(--background-muted);
   color: var(--foreground);
@@ -217,8 +284,32 @@ body {
   cursor: pointer;
 }
 
+.aun-field {
+  padding: 4px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.aun-field:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
 .aun-button:hover {
   background: var(--background-inset);
+}
+
+.aun-button-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.aun-button-danger:hover {
+  background: var(--danger);
+  color: var(--background);
 }
 
 .aun-banner {

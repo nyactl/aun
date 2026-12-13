@@ -149,7 +149,13 @@ export class RenderService {
       this.options.configuration.resolver.cdnUrl,
       this.options.server,
     );
-    return { renderer: await implementation.create(loaded.library), notice: loaded.notice };
+    const settings = {
+      theme: this.options.configuration.renderers[identifier]?.theme ?? entry.themes?.[0] ?? '',
+    };
+    return {
+      renderer: await implementation.create(loaded.library, settings),
+      notice: loaded.notice,
+    };
   }
 
   private async renderOnServer(identifier: string, request: RenderRequest): Promise<RenderOutcome> {

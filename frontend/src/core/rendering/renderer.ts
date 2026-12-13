@@ -36,7 +36,13 @@ export interface RendererImplementation<Library = unknown> {
   /** Loads the copy of the library that ships with aun. */
   loadBundled(): Promise<Library>;
   /** Wraps a loaded library, whichever copy it is, as a renderer. */
-  create(library: Library): Renderer | Promise<Renderer>;
+  create(library: Library, settings: RendererSettings): Renderer | Promise<Renderer>;
+}
+
+/** What the configuration says about how a renderer draws. */
+export interface RendererSettings {
+  /** One of the themes the catalog lists for the renderer, or empty. */
+  readonly theme: string;
 }
 
 /** Where a browser renderer's library comes from. */
@@ -62,4 +68,6 @@ export interface CatalogRenderer {
   readonly entry: string;
   readonly stylesheet?: string;
   readonly languages: readonly string[];
+  /** The looks the renderer can draw in; the first is the default. */
+  readonly themes?: readonly string[];
 }

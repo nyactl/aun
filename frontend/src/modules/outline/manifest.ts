@@ -17,5 +17,6 @@ export default defineManifest({
     { identifier: 'outline.fold-all', title: 'Fold all sections', shortcut: 'Alt-Shift-z' },
     { identifier: 'outline.unfold-all', title: 'Unfold all sections', shortcut: 'Alt-Shift-u' },
   ],
+  toolbar: [{ command: 'outline.toggle', label: 'Outline', order: 2 }],
   load: () => import('./index'),
 });

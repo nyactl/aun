@@ -2,7 +2,7 @@ import { StateEffect } from '@codemirror/state';
 import { WidgetType, type EditorView } from '@codemirror/view';
 import type { RenderOutcome, RenderRequest } from '../rendering/renderer';
 import { renderTable } from './inline-renderer';
-import type { Renderable } from './renderables';
+import { mathLanguage, type Renderable } from './renderables';
 
 /** What the live preview needs from the rest of the page. */
 export interface PreviewServices {
@@ -23,6 +23,42 @@ interface RenderProgress {
 }
 
 const progress = new WeakMap<HTMLElement, RenderProgress>();
+
+/**
+ * How tall each block was when its picture was last on screen. A block
+ * takes that room from the start, so the lines below it do not move when
+ * the picture arrives.
+ */
+const pictureHeights = new Map<string, number>();
+const rememberedHeights = 500;
+
+/** The room a block takes before its first picture: a typical diagram, a typical formula. */
+const typicalDiagramPixels = 200;
+const typicalFormulaPixels = 60;
+
+function heightKey(renderable: Renderable): string {
+  return `${renderable.language}\u0000${renderable.source}`;
+}
+
+/** The height to keep free for a block whose picture is not there yet. */
+export function reservedHeight(renderable: Renderable): number {
+  return (
+    pictureHeights.get(heightKey(renderable)) ??
+    (renderable.language === mathLanguage ? typicalFormulaPixels : typicalDiagramPixels)
+  );
+}
+
+export function rememberHeight(renderable: Renderable, pixels: number): void {
+  const key = heightKey(renderable);
+  pictureHeights.delete(key);
+  pictureHeights.set(key, pixels);
+  if (pictureHeights.size > rememberedHeights) {
+    const oldest = pictureHeights.keys().next();
+    if (oldest.done !== true) {
+      pictureHeights.delete(oldest.value);
+    }
+  }
+}
 
 /**
  * Shows the source of the table, diagram or formula the cursor is at, or
@@ -111,9 +147,16 @@ export class RenderedWidget extends WidgetType {
     element.dataset.language = this.renderable.language;
     element.dataset.state = 'rendering';
     element.classList.toggle(selectedClass, this.selected);
+    if (!this.renderable.inline) {
+      element.style.minHeight = `${reservedHeight(this.renderable)}px`;
+    }
     showSourceOnClick(element, view);
     this.fill(element, view, 0);
     return element;
+  }
+
+  override get estimatedHeight(): number {
+    return this.renderable.inline ? -1 : reservedHeight(this.renderable);
   }
 
   /** Keeps the previous picture on screen until the new one is ready. */
@@ -162,10 +205,23 @@ export class RenderedWidget extends WidgetType {
           dark: this.dark,
         })
         .then((outcome) => {
-          if (state.token === token) {
-            showOutcome(element, outcome, this.renderable);
-            view.requestMeasure();
+          if (state.token !== token) {
+            return;
           }
+          showOutcome(element, outcome, this.renderable);
+          if (this.renderable.inline) {
+            view.requestMeasure();
+            return;
+          }
+          element.style.minHeight = '';
+          view.requestMeasure({
+            read: () => element.getBoundingClientRect().height,
+            write: (pixels) => {
+              if (pixels > 0) {
+                rememberHeight(this.renderable, pixels);
+              }
+            },
+          });
         });
     };
     if (delayMilliseconds === 0) {
@@ -204,6 +260,8 @@ export class TableWidget extends WidgetType {
 
 export class ImageWidget extends WidgetType {
   constructor(
+    /** The address as the document writes it. */
+    private readonly source: string,
     private readonly address: string | null,
     private readonly alternative: string,
   ) {
@@ -211,7 +269,11 @@ export class ImageWidget extends WidgetType {
   }
 
   override eq(other: ImageWidget): boolean {
-    return this.address === other.address && this.alternative === other.alternative;
+    return (
+      this.source === other.source &&
+      this.address === other.address &&
+      this.alternative === other.alternative
+    );
   }
 
   override toDOM(view: EditorView): HTMLElement {
@@ -225,6 +287,19 @@ export class ImageWidget extends WidgetType {
       image.src = this.address;
       image.alt = this.alternative;
       image.addEventListener('load', () => {
+        view.requestMeasure();
+      });
+      // A frame with the address says what is wrong; the browser's own
+      // broken-image mark does not.
+      image.addEventListener('error', () => {
+        wrapper.classList.add('aun-image-missing');
+        const address = document.createElement('code');
+        address.textContent = this.source;
+        wrapper.replaceChildren(
+          `${this.alternative || 'Image'}: `,
+          address,
+          ' could not be loaded',
+        );
         view.requestMeasure();
       });
       wrapper.append(image);
@@ -262,6 +337,41 @@ export class SymbolWidget extends WidgetType {
 
   override ignoreEvent(): boolean {
     return !this.clickable;
+  }
+}
+
+const iconFrame =
+  'viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
+const iconDot = 'r="0.9" fill="currentColor" stroke="none"';
+
+/** One icon per kind of alert, drawn like the toolbar's icons. */
+const alertIcons: Readonly<Record<string, string>> = {
+  note: `<svg ${iconFrame}><circle cx="8" cy="8" r="6.25"/><path d="M8 7.5v3.75"/><circle cx="8" cy="4.9" ${iconDot}/></svg>`,
+  tip: `<svg ${iconFrame}><path d="M5.75 10.75C4.5 9.9 3.75 8.6 3.75 7a4.25 4.25 0 0 1 8.5 0c0 1.6-.75 2.9-2 3.75v.75h-4.5zM6.5 14.25h3"/></svg>`,
+  important: `<svg ${iconFrame}><path d="M2.75 2.75h10.5v8h-5.5l-2.5 2.5v-2.5h-2.5zM8 5v2.5"/><circle cx="8" cy="9" ${iconDot}/></svg>`,
+  warning: `<svg ${iconFrame}><path d="M8 2.25 14.25 13.25H1.75zM8 6.75v2.75"/><circle cx="8" cy="11.25" ${iconDot}/></svg>`,
+  caution: `<svg ${iconFrame}><path d="M5.6 1.75h4.8l3.85 3.85v4.8l-3.85 3.85H5.6L1.75 10.4V5.6zM8 4.75v3.75"/><circle cx="8" cy="10.9" ${iconDot}/></svg>`,
+};
+
+/** The title of an alert with its icon, in the place of "[!NOTE]". */
+export class AlertLabelWidget extends WidgetType {
+  constructor(
+    private readonly kind: string,
+    private readonly title: string,
+  ) {
+    super();
+  }
+
+  override eq(other: AlertLabelWidget): boolean {
+    return this.kind === other.kind && this.title === other.title;
+  }
+
+  override toDOM(): HTMLElement {
+    const label = document.createElement('span');
+    label.className = 'aun-alert-label';
+    label.innerHTML = alertIcons[this.kind] ?? '';
+    label.append(this.title);
+    return label;
   }
 }
 

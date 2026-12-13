@@ -14,6 +14,8 @@ export interface OpenedDocument {
   readonly path: string;
   read(): Promise<string>;
   write(text: string): Promise<void>;
+  /** Ends the `aun open` process behind the page. */
+  stop(): void;
 }
 
 export interface Workspace {
@@ -68,6 +70,9 @@ export const test = base.extend<{ workspace: Workspace }>({
           path,
           read: () => readFile(path, 'utf8'),
           write: (text) => writeFile(path, text),
+          stop: () => {
+            child.kill();
+          },
         };
       },
     });

@@ -104,6 +104,13 @@ test('never overwrites the editor when both sides change the same line', async (
   expect(await neovim.buffer()).toContain('second line EDITOR');
   expect(await neovim.buffer()).not.toContain('PAGE');
 
+  await banner.getByRole('button', { name: 'Show the difference' }).click();
+  await expect(page.locator('.aun-diff-title')).toHaveText(['In the editor', 'Now']);
+  const difference = page.locator('.aun-diff-body');
+  await expect(difference.locator('.cm-merge-a .cm-changedLine')).toHaveText('second line EDITOR');
+  await expect(difference.locator('.cm-merge-b .cm-changedLine')).toHaveText('second line PAGE');
+  await page.keyboard.press('Escape');
+
   await banner.getByRole('button', { name: 'Discard my changes' }).click();
   await expect(page.locator('.cm-line').nth(1)).toHaveText('second line EDITOR');
   await expect(banner).toHaveCount(0);

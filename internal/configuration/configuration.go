@@ -89,6 +89,7 @@ type Renderer struct {
 	URL            string   `toml:"url" json:"-"`
 	ServerProtocol string   `toml:"server_protocol" json:"-"`
 	Languages      []string `toml:"languages" json:"languages"`
+	Theme          string   `toml:"theme" json:"theme"`
 }
 
 // Default returns the configuration aun uses without a file.
@@ -115,6 +116,7 @@ func Default() Configuration {
 		configuration.Renderers[renderer.Identifier] = Renderer{
 			Source:    SourceBundled,
 			Languages: renderer.Languages,
+			Theme:     defaultTheme(renderer),
 		}
 	}
 	return configuration
@@ -201,6 +203,9 @@ func (configuration *Configuration) merge(content string) error {
 		if len(renderer.Languages) == 0 {
 			renderer.Languages = []string{identifier}
 		}
+		if renderer.Theme == "" {
+			renderer.Theme = bundled[identifier].Theme
+		}
 		if renderer.Source == SourceServer && renderer.ServerProtocol == "" {
 			renderer.ServerProtocol = ServerProtocolKroki
 		}
@@ -256,8 +261,21 @@ func (configuration *Configuration) validate() error {
 	return nil
 }
 
+func defaultTheme(renderer catalog.Renderer) string {
+	if len(renderer.Themes) == 0 {
+		return ""
+	}
+	return renderer.Themes[0]
+}
+
 func validateRenderer(identifier string, renderer Renderer) error {
-	_, runsInBrowser := catalog.Find(identifier)
+	entry, runsInBrowser := catalog.Find(identifier)
+	if renderer.Theme != "" && len(entry.Themes) == 0 {
+		return errors.New("theme: this renderer has no themes to choose from")
+	}
+	if len(entry.Themes) > 0 && !slices.Contains(entry.Themes, renderer.Theme) {
+		return fmt.Errorf("theme must be one of %s, not %q", strings.Join(entry.Themes, ", "), renderer.Theme)
+	}
 	switch renderer.Source {
 	case SourceBundled, SourceCached, SourceCDN:
 		if !runsInBrowser {

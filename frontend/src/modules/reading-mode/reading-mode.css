@@ -5,10 +5,14 @@
 }
 
 .cm-editor.aun-focus-mode .cm-content > * {
-  opacity: 0.3;
+  opacity: 0.45;
   transition: opacity 150ms;
 }
 
 .cm-editor.aun-focus-mode .cm-content > .aun-focus-active {
   opacity: 1;
+}
+
+.aun-reading-leave {
+  color: var(--accent);
 }

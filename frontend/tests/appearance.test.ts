@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addAppearanceControls, themeLabels } from '../src/core/appearance-controls';
-import { formatShortcut, shortcutMatches } from '../src/core/commands';
+import { formatShortcut, shortcutKeys, shortcutMatches } from '../src/core/commands';
 import { readPreference, writePreference } from '../src/core/preferences';
 import { createShell } from '../src/core/shell/shell';
 import { Theme, nextThemeMode } from '../src/core/theme';
@@ -205,5 +205,11 @@ describe('shortcuts with the plus and the minus key', () => {
   it('are written with the sign', () => {
     expect(formatShortcut('Alt-Plus')).toMatch(/\+$/);
     expect(formatShortcut('Alt-Minus')).toMatch(/−$/);
+  });
+
+  it('name one key each for the palette', () => {
+    expect(shortcutKeys('Mod-Shift-p')).toHaveLength(3);
+    expect(shortcutKeys('Alt-0').at(-1)).toBe('0');
+    expect(shortcutKeys('Alt-b').at(-1)).toBe('B');
   });
 });

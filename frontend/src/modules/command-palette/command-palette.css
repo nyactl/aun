@@ -3,15 +3,11 @@
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+  padding: 8px;
 }
 
 .aun-palette-input {
   padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--background);
-  color: var(--foreground);
-  font: inherit;
 }
 
 .aun-palette-list {
@@ -22,8 +18,15 @@
   max-height: 50vh;
 }
 
+.aun-palette-none {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--foreground-muted);
+}
+
 .aun-palette-item {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 6px 10px;
@@ -31,13 +34,29 @@
   cursor: pointer;
 }
 
-.aun-palette-item[aria-selected='true'],
+/* The row under the pointer is not the chosen one, and does not look like it. */
 .aun-palette-item:hover {
+  background: var(--background-muted);
+}
+
+.aun-palette-item[aria-selected='true'] {
   background: var(--accent-muted);
 }
 
-.aun-palette-item kbd {
-  color: var(--foreground-muted);
-  font: 12px var(--font-code);
+.aun-palette-shortcut {
+  display: flex;
+  gap: 4px;
   white-space: nowrap;
+}
+
+.aun-palette-shortcut kbd {
+  min-width: 1.5em;
+  padding: 0 5px;
+  border: 1px solid var(--border-control);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--foreground-muted);
+  font: 13px/1.5 var(--font-prose);
+  text-align: center;
 }

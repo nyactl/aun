@@ -50,6 +50,22 @@ function withShortcut(label: string, command: CommandDeclaration): string {
   return `${label} (${formatShortcut(command.shortcut)})`;
 }
 
+/** A toolbar button with text on it that runs a command; the tooltip names the shortcut. */
+export function commandButton(
+  label: string,
+  command: CommandDeclaration,
+  run: (identifier: string) => void,
+): HTMLButtonElement {
+  const button = toolbarButton(withShortcut(command.title, command));
+  button.textContent = label;
+  button.classList.add('aun-toolbar-text-button');
+  button.dataset.command = command.identifier;
+  button.addEventListener('click', () => {
+    run(command.identifier);
+  });
+  return button;
+}
+
 export function addAppearanceControls(
   shell: Shell,
   theme: Theme,

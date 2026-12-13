@@ -5,7 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { renderInlineMarkdown, renderTable } from '../src/core/markdown/inline-renderer';
 import { markdownSupport } from '../src/core/markdown/language';
 import { alertKind } from '../src/core/markdown/live-preview';
-import { collectRenderables, fenceLanguage } from '../src/core/markdown/renderables';
+import {
+  collectRenderables,
+  fenceLanguage,
+  type Renderable,
+} from '../src/core/markdown/renderables';
+import { rememberHeight, reservedHeight } from '../src/core/markdown/widgets';
 import { mathSource } from '../src/core/markdown/syntax';
 
 function parse(text: string): EditorState {
@@ -205,6 +210,26 @@ describe('renderables', () => {
       { language: 'math', source: 'x', inline: true, sourceLine: 8 },
       { language: 'math', source: '\ny\n', inline: false, sourceLine: 10 },
     ]);
+  });
+});
+
+describe('the room kept for a picture', () => {
+  const block = (language: string, source: string): Renderable => ({
+    language,
+    source,
+    inline: false,
+    from: 0,
+    to: source.length,
+    sourceLine: 1,
+  });
+
+  it('is a typical height first and the height the picture had from then on', () => {
+    const diagram = block('mermaid', 'flowchart LR\n  A --> B');
+    expect(reservedHeight(diagram)).toBe(200);
+    expect(reservedHeight(block('math', 'x^2'))).toBe(60);
+    rememberHeight(diagram, 312.5);
+    expect(reservedHeight(diagram)).toBe(312.5);
+    expect(reservedHeight(block('mermaid', 'flowchart LR\n  A --> C'))).toBe(200);
   });
 });
 

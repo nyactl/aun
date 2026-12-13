@@ -18,10 +18,10 @@ export function defaultConfiguration(): Configuration {
     resolver: { cdnUrl: 'https://cdn.jsdelivr.net/npm' },
     modules: {},
     renderers: {
-      mermaid: { source: 'bundled', version: '', languages: ['mermaid'] },
-      plantuml: { source: 'bundled', version: '', languages: ['plantuml', 'puml'] },
-      graphviz: { source: 'bundled', version: '', languages: ['dot', 'graphviz'] },
-      math: { source: 'bundled', version: '', languages: ['math'] },
+      mermaid: { source: 'bundled', version: '', languages: ['mermaid'], theme: 'page' },
+      plantuml: { source: 'bundled', version: '', languages: ['plantuml', 'puml'], theme: '' },
+      graphviz: { source: 'bundled', version: '', languages: ['dot', 'graphviz'], theme: '' },
+      math: { source: 'bundled', version: '', languages: ['math'], theme: '' },
     },
   };
 }

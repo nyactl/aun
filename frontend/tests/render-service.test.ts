@@ -23,11 +23,13 @@ function service(configuration: Configuration, server: Partial<ServerApi> = {}) 
   const loadBundled = vi.fn(() => Promise.resolve({ name: 'bundled' }));
   const implementation: RendererImplementation<Library> = {
     loadBundled,
-    create: (library) => ({
+    create: (library, settings) => ({
       render: ({ source }) =>
         source.includes('broken')
           ? Promise.reject(new RenderFailure('Parse error', 2))
-          : Promise.resolve(`<svg data-library="${library.name}"><script>x</script></svg>`),
+          : Promise.resolve(
+              `<svg data-library="${library.name}" data-theme="${settings.theme}"><script>x</script></svg>`,
+            ),
     }),
   };
   const load = vi.fn(() => Promise.resolve(implementation as RendererImplementation));
@@ -65,7 +67,7 @@ describe('RenderService', () => {
 
   it('maps additional languages to a rendering server', () => {
     const { rendering } = service(
-      configurationWith({ d2: { source: 'server', version: '', languages: ['d2'] } }),
+      configurationWith({ d2: { source: 'server', version: '', languages: ['d2'], theme: '' } }),
     );
     expect(rendering.rendererFor('d2')).toBe('d2');
   });
@@ -76,7 +78,7 @@ describe('RenderService', () => {
     const outcome = await rendering.render(request);
     expect(outcome).toEqual({
       kind: 'rendered',
-      markup: '<svg data-library="bundled"></svg>',
+      markup: '<svg data-library="bundled" data-theme="page"></svg>',
       notice: null,
     });
     await rendering.render({ ...request, source: 'flowchart TD' });
@@ -104,7 +106,7 @@ describe('RenderService', () => {
   it('falls back to the bundled library and says so when a version is not cached', async () => {
     const { rendering } = service(
       configurationWith({
-        mermaid: { source: 'cached', version: '9.0.0', languages: ['mermaid'] },
+        mermaid: { source: 'cached', version: '9.0.0', languages: ['mermaid'], theme: 'page' },
       }),
     );
     const outcome = await rendering.render(request);
@@ -123,7 +125,7 @@ describe('RenderService', () => {
       ),
     );
     const { rendering } = service(
-      configurationWith({ d2: { source: 'server', version: '', languages: ['d2'] } }),
+      configurationWith({ d2: { source: 'server', version: '', languages: ['d2'], theme: '' } }),
       { post: post as ServerApi['post'] },
     );
     const good = await rendering.render({ ...request, language: 'd2', source: 'a -> b' });
@@ -138,7 +140,7 @@ describe('RenderService', () => {
 
   it('reports an unreachable rendering server as a failure of the block', async () => {
     const { rendering } = service(
-      configurationWith({ d2: { source: 'server', version: '', languages: ['d2'] } }),
+      configurationWith({ d2: { source: 'server', version: '', languages: ['d2'], theme: '' } }),
       {
         post: () => Promise.reject(new ServerError(502, 'the rendering server cannot be reached')),
       },

@@ -17,6 +17,7 @@ import {
   highlightActiveLineGutter,
   keymap,
   lineNumbers,
+  placeholder,
 } from '@codemirror/view';
 import { classHighlighter } from '@lezer/highlight';
 import type { Hunk } from './lines';
@@ -78,6 +79,7 @@ export class Editor implements EditorAccess, SynchronizedDocument {
   private readonly kind: DocumentKind;
   private readonly moduleCompartment = new Compartment();
   private readonly languageCompartment = new Compartment();
+  private readonly readOnlyCompartment = new Compartment();
   private readonly moduleExtensions = new Map<symbol, Extension>();
   private sentDocument: Text;
   private sinceSent: ChangeSet;
@@ -98,6 +100,8 @@ export class Editor implements EditorAccess, SynchronizedDocument {
         bracketMatching(),
         highlightSelectionMatches(),
         search({ top: true }),
+        // Says that the file loaded and has nothing in it.
+        placeholder('Empty file'),
         syntaxHighlighting(classHighlighter),
         keymap.of([...defaultKeymap, ...searchKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ spellcheck: markdown ? 'true' : 'false' }),
@@ -106,6 +110,7 @@ export class Editor implements EditorAccess, SynchronizedDocument {
           : [lineNumbers(), highlightActiveLineGutter(), this.languageCompartment.of([])],
         options.extensions,
         this.moduleCompartment.of([]),
+        this.readOnlyCompartment.of([]),
         EditorView.updateListener.of((update) => {
           let changedLocally = false;
           for (const transaction of update.transactions) {
@@ -128,6 +133,20 @@ export class Editor implements EditorAccess, SynchronizedDocument {
     this.sentDocument = state.doc;
     this.sinceSent = ChangeSet.empty(state.doc.length);
     this.view = new EditorView({ state, parent: options.parent });
+  }
+
+  /** While read-only the text can be read, selected and copied, but not changed by the user. */
+  setReadOnly(readOnly: boolean): void {
+    this.view.dispatch({
+      effects: this.readOnlyCompartment.reconfigure(
+        readOnly
+          ? [
+              EditorState.readOnly.of(true),
+              EditorView.editorAttributes.of({ class: 'aun-read-only' }),
+            ]
+          : [],
+      ),
+    });
   }
 
   addExtension(extension: Extension): () => void {

@@ -217,3 +217,14 @@ func TestDocumentFilesServeOnlyImagesBelowTheDocument(t *testing.T) {
 		}
 	}
 }
+
+func TestDiskContentIsTheFileAsItIsNow(t *testing.T) {
+	fixture := start(t, nil)
+	if response, _ := get(t, http.DefaultClient, fixture.origin+"/api/history/disk"); response.StatusCode != http.StatusUnauthorized {
+		t.Errorf("without the token: status %d, want %d", response.StatusCode, http.StatusUnauthorized)
+	}
+	client := signedIn(t, fixture)
+	if _, body := get(t, client, fixture.origin+"/api/history/disk"); !strings.Contains(body, `"content":"# note\n"`) {
+		t.Errorf("body = %s", body)
+	}
+}

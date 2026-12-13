@@ -15,6 +15,11 @@ export interface SidebarPanel {
   /** Where the panel's content goes. */
   readonly element: HTMLElement;
   readonly visible: boolean;
+  /**
+   * Whether the window is so narrow that the panel lies over the document
+   * instead of beside it. A panel that leads somewhere closes then.
+   */
+  readonly overlaid: boolean;
   show(): void;
   hide(): void;
   toggle(): void;
@@ -33,8 +38,18 @@ export interface OverlayOptions {
   closed?(): void;
 }
 
+/** The status bar while it is out of sight. */
+export interface HiddenStatusBar {
+  /** Shows the bar for a few seconds. */
+  peek(): void;
+  /** Puts the bar back for good. */
+  restore(): void;
+}
+
 export interface BannerAction {
   readonly label: string;
+  /** "danger" marks an action that throws something away. */
+  readonly kind?: 'default' | 'danger';
   run(): void;
 }
 
@@ -48,16 +63,27 @@ export interface Shell {
    * status bar; lower `order` comes first.
    */
   addToolbarItem(order: number): StatusItem;
+  /**
+   * Takes the status bar out of sight. It comes back while the pointer is
+   * at the bottom edge of the window, while one of its controls has the
+   * keyboard focus, and for a few seconds after `peek`.
+   */
+  hideStatusBar(): HiddenStatusBar;
   /** Creates a sidebar panel; only one panel shows at a time. */
   addSidebarPanel(title: string): SidebarPanel;
   /** Opens a layer above the editor that Escape closes. */
   openOverlay(options: OverlayOptions): Overlay;
   /** Shows a message that needs a decision; the result removes it. */
   showBanner(message: string, actions: readonly BannerAction[]): () => void;
+  /** Moves the keyboard focus to the first action of the first banner, if there is one. */
+  focusBanner(): boolean;
   notify(level: NotificationLevel, message: string): void;
 }
 
 const notificationMilliseconds = 6000;
+const peekMilliseconds = 4000;
+/** The style sheet lays the sidebar over the document up to this window width. */
+const overlaidSidebarPixels = 900;
 
 function element<Name extends keyof HTMLElementTagNameMap>(
   name: Name,
@@ -94,6 +120,10 @@ class PageSidebarPanel implements SidebarPanel {
 
   get visible(): boolean {
     return !this.section.hidden;
+  }
+
+  get overlaid(): boolean {
+    return window.matchMedia(`(max-width: ${overlaidSidebarPixels}px)`).matches;
   }
 
   show(): void {
@@ -165,11 +195,34 @@ export function createShell(root: HTMLElement): Shell {
     addToolbarItem(order) {
       const item = element('span', 'aun-toolbar-item');
       item.style.order = String(order);
-      toolbar.append(item);
+      // Also in this order in the document, so the Tab key walks the
+      // buttons as they stand.
+      const next = [...toolbar.children].find(
+        (other) => other instanceof HTMLElement && Number(other.style.order) > order,
+      );
+      toolbar.insertBefore(item, next ?? null);
       return {
         element: item,
         remove() {
           item.remove();
+        },
+      };
+    },
+
+    hideStatusBar() {
+      let timer: number | undefined;
+      status.classList.add('aun-status-hidden');
+      return {
+        peek() {
+          window.clearTimeout(timer);
+          status.classList.add('aun-status-peek');
+          timer = window.setTimeout(() => {
+            status.classList.remove('aun-status-peek');
+          }, peekMilliseconds);
+        },
+        restore() {
+          window.clearTimeout(timer);
+          status.classList.remove('aun-status-hidden', 'aun-status-peek');
         },
       };
     },
@@ -229,7 +282,11 @@ export function createShell(root: HTMLElement): Shell {
       banner.setAttribute('role', 'alert');
       banner.append(element('span', 'aun-banner-message', message));
       for (const action of actions) {
-        const button = element('button', 'aun-button', action.label);
+        const button = element(
+          'button',
+          action.kind === 'danger' ? 'aun-button aun-button-danger' : 'aun-button',
+          action.label,
+        );
         button.type = 'button';
         button.addEventListener('click', () => {
           action.run();
@@ -240,6 +297,12 @@ export function createShell(root: HTMLElement): Shell {
       return () => {
         banner.remove();
       };
+    },
+
+    focusBanner() {
+      const first = banners.querySelector('button');
+      first?.focus();
+      return first !== null;
     },
 
     notify(level, message) {

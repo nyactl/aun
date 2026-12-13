@@ -73,6 +73,64 @@ test('numbers footnotes in the order of their first reference', async ({ page, w
   expect(await document.read()).toBe(text);
 });
 
+test('says that an empty file is empty', async ({ page, workspace }) => {
+  const document = await workspace.open('empty.md', '');
+  await show(page, document);
+  await expect(page.locator('.cm-placeholder')).toHaveText('Empty file');
+  await page.keyboard.type('x');
+  await expect(page.locator('.cm-placeholder')).toHaveCount(0);
+});
+
+test('frames an image that cannot be loaded and names its address', async ({ page, workspace }) => {
+  await workspace.file(
+    'present.svg',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"/>',
+  );
+  const document = await workspace.open(
+    'note.md',
+    '![A missing chart](charts/missing.png)\n\n![Present](present.svg)\n',
+  );
+  await show(page, document);
+  const missing = page.locator('.aun-image-missing');
+  await expect(missing).toHaveText('A missing chart: charts/missing.png could not be loaded');
+  await expect(missing.locator('img')).toHaveCount(0);
+  await expect(page.locator('.aun-image img')).toHaveCount(1);
+});
+
+test('copies the path of the file with a click on its name', async ({
+  page,
+  workspace,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const document = await workspace.open('note.md', sample);
+  await show(page, document);
+  const name = page.getByRole('button', { name: 'note.md' });
+  await expect(name).toHaveAttribute('title', `${document.path} (click to copy the path)`);
+  await name.click();
+  await expect(page.locator('.aun-notification')).toHaveText('Copied the path of the file.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(document.path);
+});
+
+test('marks the state of the document with a dot in its colour', async ({ page, workspace }) => {
+  await workspace.configure('[editor]\nautomatic_save = false\n');
+  const document = await workspace.open('note.md', 'one\n');
+  await show(page, document);
+  const state = page.locator('[data-role="document-state"]');
+  const dot = () =>
+    state.evaluate((element) => {
+      const style = getComputedStyle(element, '::before');
+      return `${style.width} ${style.backgroundColor}`;
+    });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(state).toHaveText('saved');
+  expect(await dot()).toBe('8px rgb(26, 127, 55)');
+  await page.locator('.cm-line', { hasText: 'one' }).click();
+  await page.keyboard.type('x');
+  await expect(state).toHaveText('unsaved');
+  expect(await dot()).toBe('8px rgb(154, 103, 0)');
+});
+
 test('saves an edit and leaves every other byte of the file alone', async ({ page, workspace }) => {
   const original =
     '# Title\r\n\r\ntrailing spaces  \r\n\ttab line\nmixed ending\n\nlast line without end';
@@ -132,9 +190,39 @@ test('merges an outside change with unsaved edits and reports a real conflict', 
   const banner = page.locator('.aun-banner');
   await expect(banner).toContainText('changed on disk');
   await expect(page.locator('.cm-line', { hasText: 'alpha mine' })).toBeVisible();
+
+  // Both ways out throw one side away, and say so by their colour.
+  await page.emulateMedia({ colorScheme: 'light' });
+  for (const name of ['Overwrite the file', 'Load the file from disk']) {
+    await expect(banner.getByRole('button', { name })).toHaveCSS('color', 'rgb(209, 36, 47)');
+  }
+  // A key leads from the document to the banner.
+  await page.keyboard.press('Alt+b');
+  await expect(banner.getByRole('button').first()).toBeFocused();
   await banner.getByRole('button', { name: 'Overwrite the file' }).click();
   await expect(banner).toHaveCount(0);
   expect(await document.read()).toBe('alpha mine\nbeta\ngamma theirs\n');
+});
+
+test('says that the connection is lost and takes no changes until it is back', async ({
+  page,
+  workspace,
+}) => {
+  const document = await workspace.open('note.md', 'alpha\n');
+  await show(page, document);
+  await page.locator('.cm-line', { hasText: 'alpha' }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' kept');
+  await expect(page.locator('[data-role="document-state"]')).toHaveText('saved');
+
+  document.stop();
+  const banner = page.locator('.aun-banner');
+  await expect(banner).toContainText('The connection to aun is lost');
+  await expect(page.locator('[data-role="document-state"]')).toHaveText('disconnected');
+  await expect(page.locator('.cm-editor')).toHaveClass(/aun-read-only/);
+  await page.keyboard.type(' lost');
+  await expect(page.locator('.cm-line').first()).toHaveText('alpha kept');
+  expect(await document.read()).toBe('alpha kept\n');
 });
 
 test('opens other text files with line numbers and syntax colours', async ({ page, workspace }) => {

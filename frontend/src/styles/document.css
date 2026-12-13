@@ -23,6 +23,15 @@
   caret-color: var(--foreground);
 }
 
+/* Nothing typed would be kept, so the text steps back until it can be changed again. */
+.cm-editor.aun-read-only .cm-content {
+  opacity: 0.6;
+}
+
+.cm-editor .cm-placeholder {
+  color: var(--foreground-muted);
+}
+
 .cm-editor .cm-line {
   padding: 0 32px;
 }
@@ -366,6 +375,12 @@
   color: var(--alert);
   font-weight: 600;
 }
+.aun-alert-label svg {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.4em;
+  vertical-align: -0.15em;
+}
 
 .cm-editor .cm-line.aun-code,
 .cm-editor .cm-line.aun-table-source {
@@ -453,8 +468,22 @@
   color: var(--foreground-muted);
   font-style: italic;
 }
+.aun-image-missing {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px dashed var(--foreground-muted);
+  border-radius: 6px;
+  color: var(--foreground-muted);
+  font-size: 0.875em;
+}
+.aun-image-missing code {
+  font-family: var(--font-code);
+  color: var(--foreground);
+}
 
 .aun-rendered-block {
+  /* The room kept for a picture that is not there yet counts the padding in. */
+  box-sizing: border-box;
   padding: 8px 32px;
   overflow: auto;
   cursor: text;
@@ -467,6 +496,11 @@
   border-radius: 6px;
 }
 
+.aun-rendered-block[data-state='rendering'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .aun-rendered-block[data-state='rendering']::before {
   content: 'Rendering…';
   color: var(--foreground-muted);
@@ -542,6 +576,5 @@ span.aun-render-failure-message {
   font-size: 0.8em;
 }
 .aun-line-ending {
-  opacity: 0.7;
   user-select: none;
 }

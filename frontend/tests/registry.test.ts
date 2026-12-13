@@ -38,6 +38,7 @@ function setup(modules: Configuration['modules'] = {}, kind: 'markdown' | 'text'
       description: '',
       activation: 'command',
       commands: [{ identifier: 'palette.run', title: 'Run', shortcut: 'Alt-p' }],
+      toolbar: [{ command: 'palette.run', label: 'Commands', order: 1 }],
       load: loads.palette,
     }),
     defineManifest({
@@ -48,6 +49,7 @@ function setup(modules: Configuration['modules'] = {}, kind: 'markdown' | 'text'
       startupOption: 'visible',
       documentKinds: ['markdown'],
       commands: [{ identifier: 'outline.run', title: 'Run', shortcut: 'Alt-o' }],
+      toolbar: [{ command: 'outline.run', label: 'Outline', order: 2 }],
       load: loads.outline,
     }),
     defineManifest({
@@ -91,6 +93,25 @@ describe('ModuleRegistry', () => {
     expect(loads.status).not.toHaveBeenCalled();
     expect(registry.commands().map(({ identifier }) => identifier)).toEqual(['outline.run']);
     await expect(registry.activate('palette')).rejects.toThrow('switched off');
+  });
+
+  it('offers the toolbar buttons of the enabled modules without loading them', () => {
+    const everything = setup();
+    expect(everything.registry.toolbar().map(({ label }) => label)).toEqual([
+      'Commands',
+      'Outline',
+    ]);
+    expect(everything.loads.palette).not.toHaveBeenCalled();
+    expect(
+      setup({ palette: { enabled: false, options: {} } })
+        .registry.toolbar()
+        .map(({ label }) => label),
+    ).toEqual(['Outline']);
+    expect(
+      setup({}, 'text')
+        .registry.toolbar()
+        .map(({ label }) => label),
+    ).toEqual(['Commands']);
   });
 
   it('leaves out modules that do not fit the kind of document', () => {

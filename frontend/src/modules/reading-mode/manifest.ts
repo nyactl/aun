@@ -4,7 +4,7 @@ export default defineManifest({
   identifier: 'reading-mode',
   title: 'Reading mode',
   description:
-    'Narrows the lines and uses a reading font; the focus mode dims all but the current block.',
+    'Reading mode shows the page as a reader sees it: a serif font, short lines, no markup and no status bar. Focus mode dims all but the current block.',
   activation: 'command',
   startupOption: 'active',
   documentKinds: ['markdown'],

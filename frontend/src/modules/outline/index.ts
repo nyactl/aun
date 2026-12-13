@@ -77,6 +77,9 @@ const outline: ModuleFactory = (context) => {
             effects: EditorView.scrollIntoView(heading.from, { y: 'start', yMargin: 16 }),
             userEvent: 'select',
           });
+          if (panel.overlaid) {
+            panel.hide();
+          }
           view.focus();
         });
         item.append(fold, link);

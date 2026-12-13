@@ -4,10 +4,15 @@ import {
   Decoration,
   EditorView,
   ViewPlugin,
+  keymap,
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view';
+import { formatShortcut } from '../../core/commands';
+import { neverRevealMarkup } from '../../core/markdown/live-preview';
 import type { ModuleFactory } from '../../core/modules/module';
+import type { HiddenStatusBar } from '../../core/shell/shell';
+import manifest from './manifest';
 import './reading-mode.css';
 
 const defaultLineWidthCharacters = 60;
@@ -67,12 +72,25 @@ const readingMode: ModuleFactory = (context) => {
     context.options.lineWidthCharacters > 0
       ? context.options.lineWidthCharacters
       : defaultLineWidthCharacters;
+  let statusBar: HiddenStatusBar | null = null;
   const reading: Extension = [
     EditorView.editorAttributes.of({
       class: 'aun-reading-mode',
       // The core's style sheet sets the column's width from this property.
       style: `--line-width-characters: ${lineWidth}`,
     }),
+    neverRevealMarkup,
+    // Escape is the key people try first to get out of a mode: it shows
+    // the status bar with the way out.
+    keymap.of([
+      {
+        key: 'Escape',
+        run: () => {
+          statusBar?.peek();
+          return true;
+        },
+      },
+    ]),
   ];
 
   const switchable = (extension: Extension): (() => boolean) => {
@@ -87,8 +105,35 @@ const readingMode: ModuleFactory = (context) => {
       return remove !== null;
     };
   };
-  const toggleReading = switchable(reading);
+  const switchReading = switchable(reading);
   const toggleFocus = switchable(focusMode);
+
+  const shortcut = formatShortcut(
+    manifest.commands.find(({ identifier }) => identifier === 'reading-mode.toggle')?.shortcut ??
+      '',
+  );
+  const leave = document.createElement('button');
+  leave.type = 'button';
+  leave.className = 'aun-status-button aun-reading-leave';
+  leave.textContent = 'Leave reading mode';
+  leave.title = `Leave reading mode (${shortcut})`;
+  const leaveItem = context.shell.addStatusItem('left', 5).element;
+
+  const toggleReading = (): void => {
+    if (switchReading()) {
+      statusBar = context.shell.hideStatusBar();
+      leaveItem.append(leave);
+      context.shell.notify(
+        'information',
+        `Reading mode. ${shortcut}, Escape or the bottom edge of the window lead back.`,
+      );
+    } else {
+      statusBar?.restore();
+      statusBar = null;
+      leave.remove();
+    }
+  };
+  leave.addEventListener('click', toggleReading);
 
   if (context.options.active === true) {
     toggleReading();
@@ -98,9 +143,7 @@ const readingMode: ModuleFactory = (context) => {
   }
   return {
     commands: {
-      'reading-mode.toggle': () => {
-        toggleReading();
-      },
+      'reading-mode.toggle': toggleReading,
       'reading-mode.focus': () => {
         toggleFocus();
       },

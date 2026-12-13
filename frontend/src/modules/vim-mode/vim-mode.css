@@ -1,0 +1,22 @@
+/* The plugin's own cursor colour is a fixed pink; this is the page's accent. */
+.aun-editor .cm-editor .cm-fat-cursor {
+  background: var(--accent);
+  color: var(--background) !important;
+}
+
+.aun-editor .cm-editor:not(.cm-focused) .cm-fat-cursor {
+  background: none;
+  outline: 1px solid var(--accent);
+}
+
+[data-role='vim-mode'] {
+  font-family: var(--font-code);
+}
+
+/* The line for ":" commands and searches. */
+.aun-editor .cm-editor .cm-vim-panel {
+  padding: 2px 12px;
+  background: var(--background-muted);
+  color: var(--foreground);
+  font: 13px var(--font-code);
+}

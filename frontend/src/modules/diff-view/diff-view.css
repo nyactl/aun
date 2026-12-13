@@ -3,6 +3,7 @@
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+  padding: 12px;
 }
 
 .aun-diff-controls {
@@ -11,13 +12,50 @@
   gap: 12px;
 }
 
-.aun-diff-controls input {
+.aun-diff-revision {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.aun-diff-revision[hidden] {
+  display: none;
+}
+
+.aun-diff-controls .aun-field {
   width: 16em;
   font: 13px var(--font-code);
 }
 
 .aun-diff-status {
   color: var(--foreground-muted);
+}
+
+/* The titles stand above their columns; a unified view has one column for both. */
+.aun-diff-titles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: -8px;
+  color: var(--foreground-muted);
+  font: 600 13px var(--font-code);
+}
+
+.aun-diff-titles[hidden] {
+  display: none;
+}
+
+.aun-diff-titles[data-layout='unified'] {
+  display: flex;
+  gap: 16px;
+}
+
+.aun-diff-title[data-side='original'] {
+  color: var(--danger);
+}
+
+.aun-diff-title[data-side='current'] {
+  color: var(--success);
 }
 
 .aun-diff-body {

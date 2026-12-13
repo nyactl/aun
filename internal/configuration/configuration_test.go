@@ -69,6 +69,9 @@ url = "http://localhost:8000"
 	if renderer := configuration.Renderers["d2"]; renderer.ServerProtocol != ServerProtocolKroki || renderer.Languages[0] != "d2" {
 		t.Errorf("d2 = %+v", renderer)
 	}
+	if renderer := configuration.Renderers["mermaid"]; renderer.Theme != "page" {
+		t.Errorf("mermaid keeps the theme %q without a theme key, want page", renderer.Theme)
+	}
 	if configuration.Renderers["plantuml"].Source != SourceBundled {
 		t.Error("renderers without an entry lose their default")
 	}
@@ -86,6 +89,8 @@ func TestMergeRejectsMistakes(t *testing.T) {
 	for name, content := range map[string]string{
 		"unknown key":             "[editor]\ncolour = 1",
 		"unknown source":          "[renderers.mermaid]\nsource = \"web\"",
+		"unknown renderer theme":  "[renderers.mermaid]\ntheme = \"forest\"",
+		"theme without themes":    "[renderers.graphviz]\ntheme = \"page\"",
 		"server without address":  "[renderers.d2]\nsource = \"server\"",
 		"bundled without package": "[renderers.d2]\nsource = \"bundled\"",
 		"host name as address":    "[server]\nbind_address = \"localhost\"",
@@ -99,5 +104,28 @@ func TestMergeRejectsMistakes(t *testing.T) {
 		if err := configuration.merge(content); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+func TestRendererTheme(t *testing.T) {
+	configuration := Default()
+	if theme := configuration.Renderers["mermaid"].Theme; theme != "page" {
+		t.Errorf("mermaid draws in the theme %q by default, want page", theme)
+	}
+	if theme := configuration.Renderers["graphviz"].Theme; theme != "" {
+		t.Errorf("graphviz has the theme %q, want none", theme)
+	}
+	if err := configuration.merge("[renderers.mermaid]\ntheme = \"default\""); err != nil {
+		t.Fatal(err)
+	}
+	if renderer := configuration.Renderers["mermaid"]; renderer.Theme != "default" || renderer.Source != SourceBundled {
+		t.Errorf("mermaid = %+v", renderer)
+	}
+	encoded, err := json.Marshal(configuration.Renderers["mermaid"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), `"theme":"default"`) {
+		t.Errorf("the page does not learn the theme: %s", encoded)
 	}
 }

@@ -31,6 +31,20 @@ import type { Shell } from '../shell/shell';
  */
 export type Activation = 'startup' | 'command' | 'renderer';
 
+/**
+ * A button in the toolbar that runs one of the module's commands. It is
+ * declared in the manifest, so the button is there before the module's code
+ * is loaded, and the first click loads it.
+ */
+export interface ToolbarDeclaration {
+  /** The identifier of the command the button runs. */
+  readonly command: string;
+  /** The text on the button. */
+  readonly label: string;
+  /** Lower comes first; the core's own controls start at 10. */
+  readonly order: number;
+}
+
 export interface ModuleManifest {
   /** Unique name; also the key of the module's table in the configuration. */
   readonly identifier: string;
@@ -42,6 +56,7 @@ export interface ModuleManifest {
   /** Whether the module is on unless the configuration says otherwise. */
   readonly enabledByDefault: boolean;
   readonly commands: readonly CommandDeclaration[];
+  readonly toolbar: readonly ToolbarDeclaration[];
   /**
    * The name of a boolean option of the module. When the configuration sets
    * it, the module is loaded at startup whatever its activation, so that a
@@ -54,7 +69,7 @@ export interface ModuleManifest {
   load(): Promise<{ readonly default: ModuleFactory }>;
 }
 
-type ManifestDefaults = 'documentKinds' | 'enabledByDefault' | 'commands' | 'renderers';
+type ManifestDefaults = 'documentKinds' | 'enabledByDefault' | 'commands' | 'toolbar' | 'renderers';
 
 /** Fills in what most manifests leave at the default. */
 export function defineManifest(
@@ -65,6 +80,7 @@ export function defineManifest(
     documentKinds: ['markdown', 'text'],
     enabledByDefault: true,
     commands: [],
+    toolbar: [],
     renderers: [],
     ...manifest,
   };
@@ -113,6 +129,11 @@ export interface SessionAccess {
   state(): SessionState;
   /** Calls the listener on every change of the state; the result stops that. */
   onStateChange(listener: (state: SessionState) => void): () => void;
+  /**
+   * The text as the server last had it. It differs from the text on the
+   * page while changes here wait or conflict with a change made elsewhere.
+   */
+  sharedText(): string;
 }
 
 export interface CommandAccess {

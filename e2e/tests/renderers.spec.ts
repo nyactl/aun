@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import type { Page } from '@playwright/test';
 import { expect, aunBinary, editorText, show, test } from '../support/aun';
 import { packageArchive, startRegistry, startRenderingServer } from '../support/services';
 
@@ -390,4 +391,74 @@ test('shows the source of a block on Enter or a click and hides it on Escape or 
   await page.locator('.cm-line', { hasText: 'intro' }).click();
   await expect(code).toHaveCount(0);
   await expect(diagram.locator('svg')).toBeVisible();
+});
+
+test('keeps room for a diagram until its picture is there', async ({ page, workspace }) => {
+  const document = await workspace.open(
+    'note.md',
+    'before\n\n```mermaid\nflowchart LR\n  One --> Two\n```\n\nafter\n',
+  );
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/assets\/mermaid/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(document.address);
+  const block = page.locator('.aun-rendered-block[data-language="mermaid"]');
+  await expect(block).toHaveAttribute('data-state', 'rendering');
+  expect((await block.boundingBox())?.height).toBe(200);
+
+  release();
+  await expect(block.locator('svg')).toBeVisible();
+  await expect(block).toHaveCSS('min-height', '0px');
+});
+
+test.describe('the look of mermaid diagrams', () => {
+  const diagram = '```mermaid\nflowchart LR\n  One --> Two\n```\n';
+
+  async function nodeColours(page: Page): Promise<{ fill: string; text: string; font: string }> {
+    const block = page.locator('.aun-rendered[data-language="mermaid"]');
+    await expect(block.locator('svg')).toContainText('One');
+    return block.locator('svg').evaluate((picture) => {
+      const node = picture.querySelector('.node rect, .node polygon, .node path');
+      const label = picture.querySelector('.nodeLabel, .node text');
+      if (node === null || label === null) {
+        throw new Error('the diagram has no node');
+      }
+      return {
+        fill: getComputedStyle(node).fill,
+        text: getComputedStyle(label).color,
+        font: getComputedStyle(label).fontFamily,
+      };
+    });
+  }
+
+  test('is that of the page in both themes', async ({ page, workspace }) => {
+    const document = await workspace.open('note.md', diagram);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(document.address);
+    const prose = await page
+      .locator('.cm-content')
+      .evaluate((content) => getComputedStyle(content).fontFamily);
+    expect(await nodeColours(page)).toEqual({
+      fill: 'rgb(239, 242, 245)',
+      text: 'rgb(31, 35, 40)',
+      font: prose,
+    });
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(async () => (await nodeColours(page)).text).toBe('rgb(240, 246, 252)');
+    expect((await nodeColours(page)).fill).toBe('rgb(1, 4, 9)');
+  });
+
+  test("is mermaid's own when the configuration asks for it", async ({ page, workspace }) => {
+    await workspace.configure('[renderers.mermaid]\ntheme = "default"\n');
+    const document = await workspace.open('note.md', diagram);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(document.address);
+    expect((await nodeColours(page)).fill).toBe('rgb(236, 236, 255)');
+  });
 });

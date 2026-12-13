@@ -8,5 +8,6 @@ export default defineManifest({
   commands: [
     { identifier: 'command-palette.open', title: 'Show all commands', shortcut: 'Mod-Shift-p' },
   ],
+  toolbar: [{ command: 'command-palette.open', label: 'Commands', order: 1 }],
   load: () => import('./index'),
 });

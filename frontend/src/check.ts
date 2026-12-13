@@ -78,6 +78,7 @@ async function prepare(): Promise<void> {
           diskConflict: false,
         }),
         onStateChange: () => () => undefined,
+        sharedText: () => '',
       },
       server: serverApi,
     }),
