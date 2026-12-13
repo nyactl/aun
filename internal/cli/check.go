@@ -45,7 +45,7 @@ func check(ctx context.Context, env environment, arguments []string) error {
 	served := make(chan error, 1)
 	go func() { served <- listening.Serve(ctx) }()
 
-	summary, err := checker.Run(ctx, chromePath, listening.CheckAddress(), files, env.output)
+	summary, err := checker.Run(ctx, checker.Chrome(chromePath), listening.CheckAddress(), files, env.output)
 	cancel()
 	if serveErr := <-served; err == nil {
 		err = serveErr

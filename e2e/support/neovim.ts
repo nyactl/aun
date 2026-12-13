@@ -24,7 +24,7 @@ export class Neovim {
     const socket = join(directory, 'neovim.socket');
     await writeFile(path, content);
     await writeFile(configurationPath, configuration);
-    const setup = `lua require('aun').setup({ binary = '${aunBinary}', open_browser = false, configuration = '${configurationPath}' })`;
+    const setup = `lua require('aun').setup({ binary = '${aunBinary()}', open_browser = false, configuration = '${configurationPath}' })`;
     const process = spawn(
       'nvim',
       [

@@ -3,7 +3,15 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Page } from '@playwright/test';
-import { editorText, expect, repositoryRoot, show, test } from '../support/aun';
+import {
+  editorText,
+  expect,
+  hasModule,
+  needsModules,
+  repositoryRoot,
+  show,
+  test,
+} from '../support/aun';
 
 const run = promisify(execFile);
 const state = '[data-role="document-state"]';
@@ -51,12 +59,14 @@ test('ticks a task with a click and changes nothing else in the file', async ({
   await page.locator('.aun-task-checkbox').first().click();
   await expect(page.locator('.aun-task-checkbox').first()).toBeChecked();
   await expect(page.locator(state)).toHaveText('saved');
-  expect(await document.read()).toBe(sample.replace('- [ ] open task', '- [x] open task'));
+  await expect
+    .poll(() => document.read())
+    .toBe(sample.replace('- [ ] open task', '- [x] open task'));
 
   await page.locator('.cm-line', { hasText: 'done task' }).click();
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(page.locator(state)).toHaveText('saved');
-  expect(await document.read()).toContain('- [ ] done task');
+  await expect.poll(() => document.read()).toContain('- [ ] done task');
 });
 
 test('highlights code blocks and copies their code', async ({ page, workspace, context }) => {
@@ -247,9 +257,9 @@ test('pastes rich text as Markdown', async ({ page, workspace }) => {
     );
   });
   await expect(page.locator(state)).toHaveText('saved');
-  expect(await document.read()).toBe(
-    'start\n## Pasted\n\nWith **bold** and a [link](https://example.com/).\n',
-  );
+  await expect
+    .poll(() => document.read())
+    .toBe('start\n## Pasted\n\nWith **bold** and a [link](https://example.com/).\n');
 });
 
 test('flags suspicious characters and shows encoding and line endings', async ({
@@ -396,7 +406,7 @@ test('switches reading mode and focus mode', async ({ page, workspace }) => {
   await page.keyboard.type(' book');
   await expect(heading).toHaveText('Guide book');
   await expect(page.locator(state)).toHaveText('saved');
-  expect(await document.read()).toContain('# Guide book\n');
+  await expect.poll(() => document.read()).toContain('# Guide book\n');
 
   // The status bar is out of sight until Escape or the pointer at the bottom edge asks for it.
   await page.mouse.move(400, 300);
@@ -426,6 +436,7 @@ test('switches reading mode and focus mode', async ({ page, workspace }) => {
 });
 
 test('edits with Vim key bindings when they are switched on', async ({ page, workspace }) => {
+  needsModules('vim-mode');
   const document = await workspace.open('note.md', 'first\nsecond\nthird\n');
   await show(page, document);
   await page.locator('.cm-line', { hasText: 'second' }).click();
@@ -444,7 +455,7 @@ test('edits with Vim key bindings when they are switched on', async ({ page, wor
   await page.keyboard.press('Escape');
   await expect(mode).toHaveText('NORMAL');
   await expect(page.locator(state)).toHaveText('saved');
-  expect(await document.read()).toBe('firstzero\nthird\n');
+  await expect.poll(() => document.read()).toBe('firstzero\nthird\n');
 
   await page.keyboard.press('Alt+m');
   await page.keyboard.type('x');
@@ -483,7 +494,9 @@ test('offers a plain text file only the modules that fit it', async ({ page, wor
   await page.keyboard.press('ControlOrMeta+Shift+p');
   const items = page.locator('.aun-palette-item');
   await expect(items.filter({ hasText: 'Toggle whitespace display' })).toHaveCount(1);
-  await expect(items.filter({ hasText: 'Toggle Vim key bindings' })).toHaveCount(1);
+  await expect(items.filter({ hasText: 'Toggle Vim key bindings' })).toHaveCount(
+    hasModule('vim-mode') ? 1 : 0,
+  );
   await expect(items.filter({ hasText: 'outline' })).toHaveCount(0);
   await expect(items.filter({ hasText: 'reading mode' })).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -493,6 +506,10 @@ test('offers a plain text file only the modules that fit it', async ({ page, wor
 });
 
 test.describe('diff view', () => {
+  test.beforeEach(() => {
+    needsModules('diff-view');
+  });
+
   const committed = 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n';
 
   async function git(directory: string, ...parameters: string[]): Promise<void> {

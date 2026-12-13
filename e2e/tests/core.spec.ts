@@ -155,7 +155,7 @@ test('saves at once on the save shortcut', async ({ page, workspace }) => {
   expect(await document.read()).toBe('one\n');
   await page.keyboard.press('ControlOrMeta+s');
   await expect(page.locator('[data-role="document-state"]')).toHaveText('saved');
-  expect(await document.read()).toBe('zero one\n');
+  await expect.poll(() => document.read()).toBe('zero one\n');
 });
 
 test('reloads when the file changes outside and keeps the cursor', async ({ page, workspace }) => {

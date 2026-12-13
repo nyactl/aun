@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os/exec"
 	"runtime"
+	"strconv"
 
 	"golang.org/x/sync/errgroup"
 
@@ -19,7 +20,15 @@ func open(ctx context.Context, env environment, arguments []string) error {
 	line := newCommandLine(env, "open", "[options] FILE")
 	editor := line.Bool("editor", false, "speak the editor protocol on standard input and output")
 	noBrowser := line.Bool("no-browser", false, "print the address instead of opening the browser")
-	port := line.Int("port", -1, "`port` to listen on instead of the configured one; 0 takes any free port")
+	var port *int
+	line.Func("port", "`port` to listen on instead of the configured one; 0 takes any free port", func(value string) error {
+		number, err := strconv.Atoi(value)
+		if err != nil || number < 0 {
+			return errors.New("not a port number")
+		}
+		port = &number
+		return nil
+	})
 	bindAddress := line.String("bind-address", "", "IP `address` to listen on (default: 127.0.0.1)")
 	positional, err := line.parse(arguments)
 	if err != nil {
@@ -33,7 +42,7 @@ func open(ctx context.Context, env environment, arguments []string) error {
 	if err != nil {
 		return err
 	}
-	if *port >= 0 {
+	if port != nil {
 		loaded.Server.Port = *port
 	}
 	if *bindAddress != "" {

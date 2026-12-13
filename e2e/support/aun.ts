@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -6,7 +7,42 @@ import { createInterface } from 'node:readline';
 import { test as base, expect, type Page } from '@playwright/test';
 
 export const repositoryRoot = resolve(import.meta.dirname, '../..');
-export const aunBinary = join(repositoryRoot, 'bin', 'aun');
+
+const binaries: Readonly<Record<string, string>> = { full: 'aun', light: 'aun-light' };
+
+/** The binary of the build profile the running test belongs to. */
+export function aunBinary(): string {
+  const profile = base.info().project.name;
+  const binary = binaries[profile];
+  if (binary === undefined) {
+    throw new Error(`no binary is known for the project "${profile}"`);
+  }
+  return join(repositoryRoot, 'bin', binary);
+}
+
+/** The modules of a build profile, read from the list the build itself uses. */
+function profileModules(profile: string): ReadonlySet<string> {
+  const source = readFileSync(
+    join(repositoryRoot, 'frontend', 'src', 'profiles', `${profile}.ts`),
+    'utf8',
+  );
+  return new Set(
+    [...source.matchAll(/'\.\.\/modules\/([a-z-]+)\/manifest'/g)].map((match) => match[1] ?? ''),
+  );
+}
+
+/** Skips the running test if the build under test leaves one of the modules out. */
+export function needsModules(...identifiers: string[]): void {
+  const profile = base.info().project.name;
+  const modules = profileModules(profile);
+  const missing = identifiers.filter((identifier) => !modules.has(identifier));
+  base.skip(missing.length > 0, `the ${profile} build has no ${missing.join(', ')}`);
+}
+
+/** Whether the build under test has the module. */
+export function hasModule(identifier: string): boolean {
+  return profileModules(base.info().project.name).has(identifier);
+}
 
 export interface OpenedDocument {
   /** The address of the page, session token included. */
@@ -60,7 +96,7 @@ export const test = base.extend<{ workspace: Workspace }>({
       async open(name, content) {
         const path = await file(name, content);
         const child = spawn(
-          aunBinary,
+          aunBinary(),
           ['open', '--no-browser', '--configuration', configurationPath, path],
           { stdio: ['ignore', 'pipe', 'inherit'] },
         );

@@ -57,6 +57,17 @@ type browser struct {
 	nextCall   int
 }
 
+// Chrome launches the Chrome or Chromium binary at path, headless.
+func Chrome(path string) Launcher {
+	return func(ctx context.Context) (Browser, error) {
+		started, err := launch(ctx, path)
+		if err != nil {
+			return nil, err
+		}
+		return started, nil
+	}
+}
+
 func launch(ctx context.Context, chromePath string) (*browser, error) {
 	profile, err := os.MkdirTemp("", "aun-check-")
 	if err != nil {
@@ -100,7 +111,7 @@ func launch(ctx context.Context, chromePath string) (*browser, error) {
 	select {
 	case found, announced := <-address:
 		if !announced {
-			started.close()
+			started.Close()
 			return nil, errors.New("the browser exited without offering its DevTools protocol")
 		}
 		started.connection, _, err = websocket.Dial(ctx, found, nil)
@@ -110,7 +121,7 @@ func launch(ctx context.Context, chromePath string) (*browser, error) {
 		err = ctx.Err()
 	}
 	if err != nil {
-		started.close()
+		started.Close()
 		return nil, err
 	}
 	started.connection.SetReadLimit(maximumMessageBytes)
@@ -119,21 +130,21 @@ func launch(ctx context.Context, chromePath string) (*browser, error) {
 		TargetID string `json:"targetId"`
 	}
 	if err := started.call(ctx, "Target.createTarget", map[string]any{"url": "about:blank"}, &target); err != nil {
-		started.close()
+		started.Close()
 		return nil, err
 	}
 	var attached struct {
 		SessionID string `json:"sessionId"`
 	}
 	if err := started.call(ctx, "Target.attachToTarget", map[string]any{"targetId": target.TargetID, "flatten": true}, &attached); err != nil {
-		started.close()
+		started.Close()
 		return nil, err
 	}
 	started.session = attached.SessionID
 	return started, nil
 }
 
-func (browser *browser) close() {
+func (browser *browser) Close() {
 	if browser.connection != nil {
 		browser.connection.CloseNow()
 	}
@@ -187,7 +198,7 @@ func (browser *browser) call(ctx context.Context, method string, parameters any,
 	}
 }
 
-func (browser *browser) navigate(ctx context.Context, address string) error {
+func (browser *browser) Navigate(ctx context.Context, address string) error {
 	var navigation struct {
 		ErrorText string `json:"errorText"`
 	}
@@ -200,9 +211,7 @@ func (browser *browser) navigate(ctx context.Context, address string) error {
 	return nil
 }
 
-// evaluate runs a JavaScript expression in the page, waits for the promise
-// it returns, and decodes its value into result.
-func (browser *browser) evaluate(ctx context.Context, expression string, result any) error {
+func (browser *browser) Evaluate(ctx context.Context, expression string, result any) error {
 	var evaluation struct {
 		Result struct {
 			Value json.RawMessage `json:"value"`

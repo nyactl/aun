@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Page } from '@playwright/test';
-import { expect, aunBinary, editorText, show, test } from '../support/aun';
+import { expect, aunBinary, editorText, needsModules, show, test } from '../support/aun';
 import { packageArchive, startRegistry, startRenderingServer } from '../support/services';
 
 const run = promisify(execFile);
@@ -77,7 +77,7 @@ async function aun(
   ...parameters: string[]
 ): Promise<{ stdout: string; stderr: string; code: number }> {
   try {
-    return { ...(await run(aunBinary, parameters)), code: 0 };
+    return { ...(await run(aunBinary(), parameters)), code: 0 };
   } catch (error) {
     const failed = error as { stdout: string; stderr: string; code: number };
     return { stdout: failed.stdout, stderr: failed.stderr, code: failed.code };
@@ -89,6 +89,7 @@ test('renders mermaid, PlantUML, Graphviz and mathematics offline', async ({
   workspace,
   context,
 }) => {
+  needsModules('plantuml', 'graphviz');
   const document = await workspace.open('diagrams.md', diagrams);
   // Everything has to come from the binary itself.
   await context.route(
@@ -129,6 +130,7 @@ test('shows the error of a renderer at the block with its message and line', asy
   page,
   workspace,
 }) => {
+  needsModules('plantuml', 'graphviz');
   const document = await workspace.open('broken.md', broken);
   await show(page, document);
 
@@ -167,6 +169,7 @@ test('keeps the last picture while a diagram is edited into an error and back', 
 });
 
 test('aun check reports failing blocks with file and line', async ({ workspace }) => {
+  needsModules('plantuml', 'graphviz');
   const good = await workspace.file('good.md', diagrams);
   const bad = await workspace.file('bad.md', broken);
   const configuration = join(workspace.directory, 'configuration.toml');
@@ -232,6 +235,7 @@ test('compares the renderer in use with another version side by side', async ({
   page,
   workspace,
 }) => {
+  needsModules('version-comparison');
   const registry = await startRegistry('mermaid', { '10.9.1': fakeMermaid('10.9.1') });
   await workspace.configure(
     `[resolver]\nregistry_url = "${registry.address}"\ncache_directory = "${join(workspace.directory, 'cache')}"\n`,

@@ -51,6 +51,18 @@ const waitUntilReady = `new Promise((resolve) => {
   look();
 })`
 
+// Browser is the page a run renders in.
+type Browser interface {
+	Navigate(ctx context.Context, address string) error
+	// Evaluate runs a JavaScript expression in the page, waits for the
+	// promise it returns, and decodes its value into result.
+	Evaluate(ctx context.Context, expression string, result any) error
+	Close()
+}
+
+// Launcher starts the browser of a run.
+type Launcher func(ctx context.Context) (Browser, error)
+
 // Files expands the paths to check: a file stands for itself, a directory
 // for the Markdown files below it. Hidden directories and node_modules are
 // skipped.
@@ -88,26 +100,26 @@ func Files(paths []string) ([]string, error) {
 	return files, nil
 }
 
-// Run renders the blocks of every file in the page at address and writes
-// one line per failure to output, in the form editors and CI systems read:
-// path:line: language: message.
-func Run(ctx context.Context, chromePath, address string, files []string, output io.Writer) (Summary, error) {
+// Run renders the blocks of every file in the page at address, in a browser
+// from launch, and writes one line per failure to output, in the form
+// editors and CI systems read: path:line: language: message.
+func Run(ctx context.Context, launch Launcher, address string, files []string, output io.Writer) (Summary, error) {
 	summary := Summary{Files: len(files)}
 	if len(files) == 0 {
 		return summary, nil
 	}
-	started, err := launch(ctx, chromePath)
+	started, err := launch(ctx)
 	if err != nil {
 		return summary, err
 	}
-	defer started.close()
+	defer started.Close()
 
 	pageContext, cancel := context.WithTimeout(ctx, pageTimeout)
 	defer cancel()
-	if err := started.navigate(pageContext, address); err != nil {
+	if err := started.Navigate(pageContext, address); err != nil {
 		return summary, fmt.Errorf("opening the check page: %w", err)
 	}
-	if err := started.evaluate(pageContext, waitUntilReady, nil); err != nil {
+	if err := started.Evaluate(pageContext, waitUntilReady, nil); err != nil {
 		return summary, fmt.Errorf("the check page did not start: %w", err)
 	}
 
@@ -122,7 +134,7 @@ func Run(ctx context.Context, chromePath, address string, files []string, output
 		}
 		var result report
 		fileContext, cancel := context.WithTimeout(ctx, fileTimeout)
-		err = started.evaluate(fileContext, "window.aunCheck("+string(encoded)+")", &result)
+		err = started.Evaluate(fileContext, "window.aunCheck("+string(encoded)+")", &result)
 		cancel()
 		if errors.Is(err, context.DeadlineExceeded) {
 			return summary, fmt.Errorf("%s: rendering took longer than %s", path, fileTimeout)

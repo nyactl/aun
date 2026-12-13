@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, show, test } from '../support/aun';
+import { expect, needsModules, show, test } from '../support/aun';
 
 const sample = '# Title\n\nSome *emphasis* and a [link](https://example.com).\n\n- one\n- two\n';
 
@@ -107,6 +107,7 @@ test('draws diagrams, mathematics and code anew in the colours of the theme', as
   page,
   workspace,
 }) => {
+  needsModules('plantuml', 'graphviz');
   const document = await workspace.open(
     'diagrams.md',
     [
