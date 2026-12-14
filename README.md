@@ -38,7 +38,17 @@ aun update mermaid latest
 aun version
 ```
 
-`aun open` keeps running until it is interrupted. Edits are saved after a second without typing (see `editor.automatic_save`), or with the save shortcut. A change of the file by another program appears in the page at once; if it overlaps with unsaved edits in the page, a banner asks which side to keep.
+`aun open` keeps running until it is interrupted. Edits are saved after a second without typing (see `editor.automatic_save`), or with the save shortcut. A change of the file by another program appears in the page at once; if it overlaps with unsaved edits in the page, a banner asks which side to keep. The banner's "Show the difference" shows both sides first, where the build has the diff view. When the connection to `aun open` is lost, the page says so and takes no changes until it is back.
+
+### The page
+
+A Markdown file is shown rendered. The markup of a line shows while the cursor is in it, once a key was pressed or the document was clicked; the marks of headings, quotes and tasks hang in the margin, so the text of a line never moves. A click on the file name in the status bar copies its path.
+
+- Tables, diagrams and formulas: the cursor moves over each as one unit. `Enter` or a click shows the source, `Escape` or leaving it shows the picture again.
+- Code blocks: the fences are hidden while the cursor is outside the block, the language stands beside the Copy button, and a block with long lines grows into the room beside the text before its lines wrap.
+- Footnotes: references show as numbers in the order of their first appearance; the label shows where the cursor is.
+- Reading mode (`Alt-r`): a serif font, lines of 60 characters, no markup wherever the cursor is, and no status bar. The text can still be edited. `Alt-r` again, `Escape` or the pointer at the bottom edge of the window bring the status bar back, with a "Leave reading mode" button in it.
+- The buttons at the right end of the status bar open the command palette and the outline, change the font size and the theme, and show whitespace.
 
 Files that are not Markdown open as plain text with syntax highlighting.
 
@@ -57,6 +67,7 @@ Every action is a command with a shortcut. `Mod` is Command on macOS and Control
 | ------------- | ------------------------------------------------------- | ------------------ |
 | `Mod-Shift-p` | Show all commands                                       | command-palette    |
 | `Mod-s`       | Save                                                    | core               |
+| `Alt-b`       | Go to the message above the document                    | core               |
 | `Mod-z`       | Undo                                                    | core               |
 | `Mod-Shift-z` | Redo                                                    | core               |
 | `Alt-t`       | Switch the theme: auto, light, dark                     | core               |
@@ -71,6 +82,8 @@ Every action is a command with a shortcut. `Mod` is Command on macOS and Control
 | `Alt-a`       | Fold or unfold the alert at the cursor                  | alert-folding      |
 | `Alt-Shift-a` | Fold all alerts                                         | alert-folding      |
 | `Alt-d`       | Compare with a git revision                             | diff-view          |
+| `Alt-Shift-d` | Compare with the file on disk                           | diff-view          |
+| `Alt-Shift-o` | Compare with the other side of a conflict               | diff-view          |
 | `Alt-v`       | Compare renderer versions for the diagram at the cursor | version-comparison |
 | `Alt-w`       | Toggle whitespace display                               | whitespace         |
 | `Alt-c`       | Go to the next suspicious character                     | character-checks   |
@@ -250,10 +263,10 @@ enabled = false
 | `alert-folding`                           | Folds alerts (`> [!NOTE]`) down to their title.                                                              | `folded` (`false`)                                                    |
 | `hover-preview`                           | Shows link targets, footnote texts and abbreviations on hover.                                               |                                                                       |
 | `paste-markdown`                          | Pastes rich text and HTML as Markdown.                                                                       |                                                                       |
-| `outline`                                 | Headings in a sidebar; folds sections.                                                                       | `visible` (`false`)                                                   |
-| `diff-view`                               | Compares with git `HEAD` or any revision, side by side or unified.                                           | `layout` (`"side-by-side"`; or `"unified"`)                           |
-| `reading-mode`                            | Narrow lines and a reading font; focus mode dims all but the current block.                                  | `active` (`false`), `focus` (`false`), `line_width_characters` (`60`) |
-| `vim-mode`                                | Vim key bindings in the page.                                                                                | `active` (`false`)                                                    |
+| `outline`                                 | Headings in a sidebar, over the document in a narrow window; folds sections.                                 | `visible` (`false`)                                                   |
+| `diff-view`                               | Compares with a git revision, the file on disk or the other side of a conflict; follows the document.        | `layout` (`"side-by-side"`; or `"unified"`)                           |
+| `reading-mode`                            | The page as a reader sees it, without markup and status bar; focus mode dims all but the current block.      | `active` (`false`), `focus` (`false`), `line_width_characters` (`60`) |
+| `vim-mode`                                | Vim key bindings in the page; the mode stands in the status bar.                                             | `active` (`false`)                                                    |
 | `command-palette`                         | Lists and runs every command.                                                                                |                                                                       |
 | `word-count`                              | Word count and reading time in the status bar.                                                               | `words_per_minute` (`200`)                                            |
 
@@ -266,12 +279,12 @@ aun listens on `127.0.0.1` and every run has its own random token, without which
 ## Development
 
 ```sh
-make check    # formatting, types, both builds with their size budget, lint, unit and end-to-end tests
+make check    # formatting, types, both builds with their size budget, lint, unit tests, end-to-end tests of both builds
 make format
 make build
 ```
 
-The end-to-end tests need Chrome and Neovim. The size and time budget of the page is in [frontend/performance-budget.json](frontend/performance-budget.json) and is checked by every build and by the end-to-end tests.
+The end-to-end tests need Chrome and Neovim. They run once per build profile, as the Playwright projects `full` and `light`; a test of a module that the light build leaves out says so with `needsModules` and is skipped there. The size and time budget of the page is in [frontend/performance-budget.json](frontend/performance-budget.json) and is checked by every build and by the end-to-end tests.
 
 A new feature is a directory in `frontend/src/modules` with a `manifest.ts` and an `index.ts`, plus a line in the build profiles in `frontend/src/profiles`. A new browser renderer also gets an entry in `internal/catalog/renderers.json`.
 

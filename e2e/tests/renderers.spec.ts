@@ -343,6 +343,7 @@ test('moves the cursor over tables, diagrams and formulas without showing their 
     await expect(source).toHaveCount(0);
   }
   await expect(table).toHaveClass(/aun-block-selected/);
+  await expect(page.locator('.cm-cursorLayer')).toBeHidden();
   await page.keyboard.press('ArrowLeft');
   await expect(selected).toHaveCount(0);
   await page.keyboard.press('ArrowRight');

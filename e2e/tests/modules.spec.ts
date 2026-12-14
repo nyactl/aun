@@ -546,6 +546,7 @@ test.describe('diff view', () => {
     await expect(body.locator('.cm-collapsedLines').first()).toBeVisible();
     await expect(page.locator('#aun-diff-revisions option')).toHaveCount(2);
     await expect(page.locator('.aun-diff-title')).toHaveText(['HEAD', 'Now']);
+    await expect(body.locator('.cm-scroller').first()).toHaveCSS('font-family', /ui-monospace/);
     const input = page.locator('.aun-diff-controls input');
     await expect(input).toHaveCSS('border-top-left-radius', '6px');
     await expect(page.locator('[data-role="diff-layout"]')).toHaveClass(/aun-button/);

@@ -92,6 +92,25 @@ flowchart TB
 
 The editor's document is the file's text. The live preview reads the syntax tree and returns decorations; it never changes the text. Where a fenced block has a renderer, the preview puts a widget there that asks the render service for a picture.
 
+What the live preview shows depends on three things besides the text:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Rendered: page opens, focus in the document
+  Rendered --> Revealing: first key, click or chosen place
+  Revealing --> Rendered: an extension forbids it (reading mode)
+  state Revealing {
+    [*] --> BlockClosed
+    BlockClosed --> BlockOpen: Enter, click, or an edit at the block
+    BlockOpen --> BlockClosed: Escape, or the cursor leaves
+  }
+```
+
+- Until the reader has done something, the cursor is where the editor put it and reveals nothing. While revealing, the markup of the line with the cursor shows; marks of headings, quotes and tasks are drawn in the margin, so the text keeps its place.
+- A table, a diagram or a formula block is one unit for the cursor (an atomic range) while its picture stands for it. Opened, its source shows above the picture.
+- The Markdown language is put together in `core/markdown/language.ts` from the Lezer parser and the page's own syntax extensions. A language for code blocks is loaded when a block names it, so the first script carries no language but Markdown.
+- A widget keeps the height its picture had (or a typical height the first time) while the picture is drawn, so the lines below do not move.
+
 ### Modules
 
 ```mermaid
@@ -107,7 +126,7 @@ stateDiagram-v2
   NotInBuild --> [*]
 ```
 
-A manifest declares the module's commands (with shortcuts) and renderers, so both exist for the rest of the page before the module is loaded. A manifest may name a startup option: when the configuration sets it, a module that normally waits for its command is loaded at startup, which is how the outline, the reading mode and the Vim mode can start switched on. The factory gets a context with the module's options, the editor, the shell, commands, rendering, the session state and the server interface.
+A manifest declares the module's commands (with shortcuts), its toolbar buttons and its renderers, so all three exist for the rest of the page before the module is loaded. A manifest may name a startup option: when the configuration sets it, a module that normally waits for its command is loaded at startup, which is how the outline, the reading mode and the Vim mode can start switched on. The factory gets a context with the module's options, the editor, the shell, commands, rendering, the session state and the server interface.
 
 ### Appearance
 
@@ -131,7 +150,10 @@ flowchart LR
 - Diagrams are pictures with their colours drawn in. A render request says whether the theme is dark; when that changes, the live preview's widgets ask again, and the render service keeps the outcomes of both themes.
 - Font, font size and line width reach the style sheets as custom properties. The column of a Markdown document is `line_width_characters` times 0.48 of the font size wide, which is what an average character of running text takes. Diagrams and tables may grow out of the column into the room beside it.
 - Markup that the live preview hides must not change the height of its line: a line is as tall with its source shown as without. `e2e/tests/appearance.spec.ts` checks that for every kind of line.
-- The toolbar is a place of the shell, like the status bar it sits in: `addToolbarItem` for a place, `toolbarButton` for a button with a label.
+- The toolbar is a place of the shell, like the status bar it sits in: `addToolbarItem` for a place, `toolbarButton` for a button with a label. A module's manifest can declare a button that runs one of its commands; the core draws it, and the first click loads the module.
+- The shell can take the status bar out of sight (`hideStatusBar`), which the reading mode uses. The bar comes back at the bottom edge of the window, with the keyboard focus in it, or for a few seconds when asked.
+- A banner marks actions that throw something away (`kind: 'danger'`). The banners about a conflict offer "Show the difference" when the build has the command for it (`diff-view.compare-disk`, `diff-view.compare-shared`); the core knows these two identifiers and nothing else of the module.
+- A renderer may have themes, listed in the catalog (`internal/catalog/renderers.json`), the first being the default. mermaid's `page` theme reads the page's colours and font from the style sheet at render time, for the theme the request names.
 
 ### Rendering
 
@@ -191,7 +213,7 @@ The budget is written down in `frontend/performance-budget.json`:
 
 | What                                                      | Budget                  | Checked by                              |
 | --------------------------------------------------------- | ----------------------- | --------------------------------------- |
-| Scripts and styles the page loads before it shows a file  | 250 kB gzipped          | `scripts/check-budget.mjs`, every build |
+| Scripts and styles the page loads before it shows a file  | 160 kB gzipped          | `scripts/check-budget.mjs`, every build |
 | The whole embedded frontend                               | 15 MB full, 10 MB light | `scripts/check-budget.mjs`, every build |
 | Time until a plain Markdown file of 200 sections is shown | 1000 ms                 | `e2e/tests/budget.spec.ts`              |
 | Module code requested before the document is shown        | none                    | `e2e/tests/budget.spec.ts`              |
@@ -207,4 +229,4 @@ The budget is written down in `frontend/performance-budget.json`:
 
 ## Quality gates
 
-`make check` runs, in this order: `gofmt` and Prettier checks, TypeScript in strict mode for both workspaces, the light and the full build with their size budgets, `go vet`, `staticcheck`, ESLint with type information, Go unit tests with the race detector, frontend unit tests (including property tests for byte-exact round trips and tests for synchronization and merge), and the Playwright end-to-end tests against the built binaries, Chrome and Neovim running headless.
+`make check` runs, in this order: `gofmt` and Prettier checks, TypeScript in strict mode for both workspaces, the light and the full build with their size budgets, `go vet`, `staticcheck`, ESLint with type information, Go unit tests with the race detector, frontend unit tests (including property tests for byte-exact round trips and tests for synchronization and merge), and the Playwright end-to-end tests against both built binaries (one Playwright project per build profile; tests of modules the light build leaves out are skipped there), Chrome and Neovim running headless. `aun check` drives its browser through an interface, so its Go tests use a stand-in and need no Chrome.

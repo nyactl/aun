@@ -496,6 +496,11 @@
   border-radius: 6px;
 }
 
+/* The frame says where the cursor is; a cursor line as tall as the block beside it says nothing more. */
+.cm-editor:has(.aun-block-selected) .cm-cursorLayer {
+  display: none;
+}
+
 .aun-rendered-block[data-state='rendering'] {
   display: flex;
   align-items: center;
