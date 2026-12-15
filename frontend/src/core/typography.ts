@@ -29,6 +29,10 @@ export class Typography {
       style.setProperty('--font-code', configured.codeFontFamily);
     }
     style.setProperty('--line-width-characters', String(configured.lineWidthCharacters));
+    style.setProperty(
+      '--diagram-minimum-scale',
+      String(configured.diagramMinimumScalePercent / 100),
+    );
     const stored = Number(readPreference(preference) ?? Number.NaN);
     this.pixels = withinLimits(Number.isFinite(stored) ? stored : configured.fontSizePixels);
     this.apply();

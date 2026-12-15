@@ -1,0 +1,91 @@
+.aun-viewer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.aun-viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.aun-viewer-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aun-viewer-group .aun-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.aun-viewer-position {
+  color: var(--foreground-muted);
+}
+
+.aun-viewer-zoom {
+  min-width: 3.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.aun-viewer-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* Named here because an exported PNG is drawn on the colour of the stage. */
+  background: var(--background);
+  cursor: grab;
+  user-select: none;
+  /* Dragging and pinching move and zoom the picture, not the page. */
+  touch-action: none;
+}
+
+/* The stage fills the viewer; a frame around all of it would say nothing. */
+.aun-viewer-stage:focus {
+  outline: none;
+}
+
+.aun-viewer-dragging {
+  cursor: grabbing;
+}
+
+.aun-viewer-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.aun-viewer-picture {
+  display: inline-block;
+  font-size: var(--font-size);
+  white-space: nowrap;
+}
+
+.aun-viewer-picture > svg {
+  display: block;
+}
+
+/* The table as the document shows it, without the room it keeps there. */
+.aun-viewer-picture.aun-table {
+  margin: 0;
+  padding: 0;
+  cursor: inherit;
+}
+
+.aun-viewer-failure {
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  background: var(--danger-muted);
+  font: 13px var(--font-code);
+  white-space: pre;
+}

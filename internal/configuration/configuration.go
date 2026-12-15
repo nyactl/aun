@@ -65,6 +65,7 @@ type Editor struct {
 	CodeFontFamily                 string `toml:"code_font_family" json:"codeFontFamily"`
 	FontSizePixels                 int    `toml:"font_size_pixels" json:"fontSizePixels"`
 	LineWidthCharacters            int    `toml:"line_width_characters" json:"lineWidthCharacters"`
+	DiagramMinimumScalePercent     int    `toml:"diagram_minimum_scale_percent" json:"diagramMinimumScalePercent"`
 	FollowEditorCursor             bool   `toml:"follow_editor_cursor" json:"followEditorCursor"`
 	FollowEditorScroll             bool   `toml:"follow_editor_scroll" json:"followEditorScroll"`
 	RemoteImages                   bool   `toml:"remote_images" json:"remoteImages"`
@@ -102,6 +103,7 @@ func Default() Configuration {
 			Theme:                          ThemeAuto,
 			FontSizePixels:                 17,
 			LineWidthCharacters:            72,
+			DiagramMinimumScalePercent:     60,
 			FollowEditorCursor:             true,
 			FollowEditorScroll:             true,
 		},
@@ -233,6 +235,9 @@ func (configuration *Configuration) validate() error {
 	}
 	if width := configuration.Editor.LineWidthCharacters; width < 40 || width > 200 {
 		return fmt.Errorf("editor.line_width_characters must be between 40 and 200, not %d", width)
+	}
+	if scale := configuration.Editor.DiagramMinimumScalePercent; scale < 10 || scale > 100 {
+		return fmt.Errorf("editor.diagram_minimum_scale_percent must be between 10 and 100, not %d", scale)
 	}
 	for _, family := range []struct{ key, value string }{
 		{"editor.font_family", configuration.Editor.FontFamily},

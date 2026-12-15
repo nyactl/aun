@@ -421,6 +421,63 @@ test('keeps room for a diagram until its picture is there', async ({ page, works
   await expect(block).toHaveCSS('min-height', '0px');
 });
 
+test.describe('a diagram that is wider than the room', () => {
+  const pictures = '```d2\nwidth 1200\n```\n\n```d2\nwidth 3000\n```\n\n```d2\nwidth 300\n```\n';
+
+  /** The width of each picture and whether its block scrolls sideways. */
+  const measure = (page: Page) =>
+    page.locator('.aun-rendered-block .aun-rendered-content').evaluateAll((contents) =>
+      contents.map((content) => ({
+        room: content.clientWidth,
+        width: Math.round(content.querySelector('svg')?.getBoundingClientRect().width ?? 0),
+        height: Math.round(content.querySelector('svg')?.getBoundingClientRect().height ?? 0),
+        scrolls: content.scrollWidth > content.clientWidth,
+        left: Math.round(
+          (content.querySelector('svg')?.getBoundingClientRect().left ?? 0) -
+            content.getBoundingClientRect().left,
+        ),
+      })),
+    );
+
+  test('is scaled down to fit, but not below the minimum, and scrolls from there', async ({
+    page,
+    workspace,
+  }) => {
+    const server = await startRenderingServer('d2');
+    await workspace.configure(
+      `[renderers.d2]\nsource = "server"\nurl = "${server.address}"\nlanguages = ["d2"]\n`,
+    );
+    const document = await workspace.open('note.md', pictures);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await show(page, document);
+    await expect(page.locator('.aun-rendered-block svg')).toHaveCount(3);
+    const [fitted, scrolling, small] = await measure(page);
+    // A block may take 1000 pixels, 64 of which are its padding.
+    expect(fitted).toEqual({ room: 936, width: 936, height: 31, scrolls: false, left: 0 });
+    // 60 % of 3000 pixels, starting at the left edge.
+    expect(scrolling).toEqual({ room: 936, width: 1800, height: 24, scrolls: true, left: 0 });
+    expect(small).toEqual({ room: 936, width: 300, height: 40, scrolls: false, left: 318 });
+    await server.close();
+  });
+
+  test('keeps the scale the configuration asks for', async ({ page, workspace }) => {
+    const server = await startRenderingServer('d2');
+    await workspace.configure(
+      `[editor]\ndiagram_minimum_scale_percent = 100\n\n[renderers.d2]\nsource = "server"\nurl = "${server.address}"\nlanguages = ["d2"]\n`,
+    );
+    const document = await workspace.open('note.md', pictures);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await show(page, document);
+    await expect(page.locator('.aun-rendered-block svg')).toHaveCount(3);
+    expect((await measure(page)).map(({ width, scrolls }) => ({ width, scrolls }))).toEqual([
+      { width: 1200, scrolls: true },
+      { width: 3000, scrolls: true },
+      { width: 300, scrolls: false },
+    ]);
+    await server.close();
+  });
+});
+
 test.describe('the look of mermaid diagrams', () => {
   const diagram = '```mermaid\nflowchart LR\n  One --> Two\n```\n';
 

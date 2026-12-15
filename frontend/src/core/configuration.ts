@@ -27,6 +27,8 @@ export interface Configuration {
     readonly codeFontFamily: string;
     readonly fontSizePixels: number;
     readonly lineWidthCharacters: number;
+    /** How far a diagram that is too wide is scaled down before it scrolls instead. */
+    readonly diagramMinimumScalePercent: number;
     readonly followEditorCursor: boolean;
     readonly followEditorScroll: boolean;
     readonly remoteImages: boolean;

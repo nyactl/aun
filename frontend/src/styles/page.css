@@ -35,9 +35,10 @@
   --font-code:
     ui-monospace, 'SF Mono', SFMono-Regular, 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas,
     'Liberation Mono', monospace;
-  /* The defaults of editor.font_size_pixels and editor.line_width_characters. */
+  /* The defaults of editor.font_size_pixels, editor.line_width_characters and editor.diagram_minimum_scale_percent. */
   --font-size: 17px;
   --line-width-characters: 72;
+  --diagram-minimum-scale: 0.6;
 }
 
 :root[data-theme-mode='light'] {

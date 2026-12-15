@@ -585,7 +585,11 @@ class Builder {
 
   private table(node: SyntaxNodeRef): boolean {
     const source = this.slice(node);
-    this.block(node, (selected) => new TableWidget(source, selected), 'aun-table-source');
+    this.block(
+      node,
+      (selected) => new TableWidget(source, this.services, selected),
+      'aun-table-source',
+    );
     return false;
   }
 

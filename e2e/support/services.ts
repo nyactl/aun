@@ -84,7 +84,10 @@ export function startRegistry(
   });
 }
 
-/** A rendering server that speaks the Kroki protocol for one diagram type. */
+/**
+ * A rendering server that speaks the Kroki protocol for one diagram type.
+ * Its picture is 200 pixels wide, or as wide as a source with "width N" says.
+ */
 export function startRenderingServer(type: string): Promise<LocalService> {
   return serve((request, response) => {
     const chunks: Buffer[] = [];
@@ -98,9 +101,10 @@ export function startRenderingServer(type: string): Promise<LocalService> {
         response.statusCode = 400;
         response.end('Error 400: unexpected token (line: 2)');
       } else {
+        const width = /\bwidth (\d+)/.exec(source)?.[1] ?? '200';
         response.setHeader('Content-Type', 'image/svg+xml');
         response.end(
-          `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40"><text y="20">server drew ${source.trim()}</text></svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="40" viewBox="0 0 ${width} 40"><text y="20">server drew ${source.trim()}</text></svg>`,
         );
       }
     });

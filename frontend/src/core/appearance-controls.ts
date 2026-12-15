@@ -46,7 +46,8 @@ const themeIcons: Readonly<Record<ThemeMode, string>> = {
   dark: `<svg ${frame}><path d="M13.75 9.5A6 6 0 0 1 6.5 2.25a6 6 0 1 0 7.25 7.25z" ${stroke} stroke-linejoin="round"/></svg>`,
 };
 
-function withShortcut(label: string, command: CommandDeclaration): string {
+/** The text of a tooltip: what the control does and the shortcut that does the same. */
+export function withShortcut(label: string, command: CommandDeclaration): string {
   return `${label} (${formatShortcut(command.shortcut)})`;
 }
 

@@ -1,8 +1,17 @@
 import { StateEffect } from '@codemirror/state';
 import { WidgetType, type EditorView } from '@codemirror/view';
+import { pictureSize } from '../rendering/picture-size';
 import type { RenderOutcome, RenderRequest } from '../rendering/renderer';
 import { renderTable } from './inline-renderer';
 import { mathLanguage, type Renderable } from './renderables';
+
+/** A button on a block; it runs with the cursor at that block. */
+export interface BlockAction {
+  readonly label: string;
+  /** The tooltip, which names the shortcut. */
+  readonly title: string;
+  run(): void;
+}
 
 /** What the live preview needs from the rest of the page. */
 export interface PreviewServices {
@@ -10,6 +19,8 @@ export interface PreviewServices {
   render(request: RenderRequest): Promise<RenderOutcome>;
   /** The address to load an image from, or null if it must not be loaded. */
   imageAddress(source: string): string | null;
+  /** The buttons every table, diagram and formula block gets. */
+  blockActions(): readonly BlockAction[];
 }
 
 /** How long typing in a block may pause before the picture is rendered anew. */
@@ -84,8 +95,45 @@ function showSourceOnClick(element: HTMLElement, view: EditorView): void {
   });
 }
 
+const actionsClass = 'aun-block-actions';
+
+/**
+ * Adds the block's buttons to its element. They show while the pointer is
+ * over the block or the cursor is at it.
+ */
+function addBlockActions(element: HTMLElement, view: EditorView, services: PreviewServices): void {
+  const actions = services.blockActions();
+  if (actions.length === 0) {
+    return;
+  }
+  const group = document.createElement('span');
+  group.className = actionsClass;
+  for (const action of actions) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'aun-block-action';
+    button.textContent = action.label;
+    button.title = action.title;
+    // The click must not take the focus out of the document.
+    button.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+    });
+    button.addEventListener('click', () => {
+      view.dispatch({
+        selection: { anchor: view.posAtDOM(element) },
+        userEvent: 'select.pointer',
+      });
+      view.focus();
+      action.run();
+    });
+    group.append(button);
+  }
+  element.append(group);
+}
+
 function showOutcome(element: HTMLElement, outcome: RenderOutcome, renderable: Renderable): void {
-  element.replaceChildren();
+  const actions = element.querySelector(`:scope > .${actionsClass}`);
+  element.replaceChildren(...(actions === null ? [] : [actions]));
   element.dataset.state = outcome.kind;
   if (outcome.notice !== null) {
     const notice = document.createElement(renderable.inline ? 'span' : 'div');
@@ -97,6 +145,13 @@ function showOutcome(element: HTMLElement, outcome: RenderOutcome, renderable: R
     const content = document.createElement(renderable.inline ? 'span' : 'div');
     content.className = 'aun-rendered-content';
     content.innerHTML = outcome.markup;
+    const picture = renderable.inline ? null : content.querySelector(':scope > svg');
+    const size = picture instanceof SVGElement ? pictureSize(picture) : null;
+    if (picture instanceof SVGElement && size !== null) {
+      // The style sheet scales a picture that is too wide, but not below a
+      // share of this width.
+      picture.style.setProperty('--picture-width', `${size.width}px`);
+    }
     element.append(content);
     return;
   }
@@ -151,6 +206,9 @@ export class RenderedWidget extends WidgetType {
       element.style.minHeight = `${reservedHeight(this.renderable)}px`;
     }
     showSourceOnClick(element, view);
+    if (!this.renderable.inline) {
+      addBlockActions(element, view, this.services);
+    }
     this.fill(element, view, 0);
     return element;
   }
@@ -235,6 +293,7 @@ export class RenderedWidget extends WidgetType {
 export class TableWidget extends WidgetType {
   constructor(
     private readonly source: string,
+    private readonly services: PreviewServices,
     private readonly selected = false,
   ) {
     super();
@@ -248,8 +307,13 @@ export class TableWidget extends WidgetType {
     const wrapper = document.createElement('div');
     wrapper.className = 'aun-table';
     wrapper.classList.toggle(selectedClass, this.selected);
-    wrapper.append(renderTable(this.source));
+    // The table scrolls in an element of its own, so the buttons stay in their corner.
+    const scroller = document.createElement('div');
+    scroller.className = 'aun-table-scroller';
+    scroller.append(renderTable(this.source));
+    wrapper.append(scroller);
     showSourceOnClick(wrapper, view);
+    addBlockActions(wrapper, view, this.services);
     return wrapper;
   }
 

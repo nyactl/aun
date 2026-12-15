@@ -427,9 +427,12 @@
 }
 
 .aun-table {
+  position: relative;
   padding: 4px 32px;
-  overflow: auto;
   cursor: text;
+}
+.aun-table-scroller {
+  overflow: auto;
 }
 .aun-table table {
   border-collapse: collapse;
@@ -484,9 +487,48 @@
 .aun-rendered-block {
   /* The room kept for a picture that is not there yet counts the padding in. */
   box-sizing: border-box;
+  position: relative;
   padding: 8px 32px;
-  overflow: auto;
   cursor: text;
+}
+
+/* The buttons of a block: out of sight until the pointer is over the block or the cursor is at it. */
+.aun-block-actions {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 100ms;
+  font: 12px/20px var(--font-prose);
+  user-select: none;
+}
+:is(.aun-rendered-block, .aun-table):is(:hover, :focus-within, .aun-block-selected)
+  > .aun-block-actions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .aun-block-actions {
+    opacity: 1;
+  }
+}
+/* A block without a picture has nothing to act on. */
+.aun-rendered-block:not([data-state='rendered']) > .aun-block-actions {
+  display: none;
+}
+.aun-block-action {
+  padding: 0 8px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.aun-block-action:hover,
+.aun-block-action:focus-visible {
+  color: var(--foreground);
 }
 /* The cursor is at the block: Enter shows its source. */
 .aun-rendered-block.aun-block-selected,
@@ -511,12 +553,22 @@
   color: var(--foreground-muted);
   font-size: 14px;
 }
+/*
+ * A picture that is wider than the room is scaled down to fit, but not
+ * below editor.diagram_minimum_scale_percent of its own size, where its
+ * text would get too small to read. From there on it scrolls sideways.
+ */
 .aun-rendered-block .aun-rendered-content {
   display: flex;
-  justify-content: center;
+  overflow-x: auto;
+}
+/* Centred by its margins, so that a picture wider than the room starts at the left edge. */
+.aun-rendered-block .aun-rendered-content > * {
+  margin-inline: auto;
 }
 .aun-rendered-content svg {
   max-width: 100%;
+  min-width: calc(var(--picture-width) * var(--diagram-minimum-scale));
   height: auto;
 }
 .aun-rendered-inline {

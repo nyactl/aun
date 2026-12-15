@@ -3,7 +3,13 @@ import type { Configuration } from '../configuration';
 import type { DocumentKind } from '../protocol';
 import type { RendererProvider } from '../rendering/render-service';
 import type { RendererImplementation } from '../rendering/renderer';
-import type { ModuleContext, ModuleInstance, ModuleManifest, ToolbarDeclaration } from './module';
+import type {
+  BlockActionDeclaration,
+  ModuleContext,
+  ModuleInstance,
+  ModuleManifest,
+  ToolbarDeclaration,
+} from './module';
 
 /**
  * Decides which modules of the build are switched on, and loads each one
@@ -104,6 +110,11 @@ export class ModuleRegistry implements RendererProvider {
   /** The toolbar buttons the enabled modules declare. */
   toolbar(): ToolbarDeclaration[] {
     return this.enabledModules().flatMap((manifest) => manifest.toolbar);
+  }
+
+  /** The buttons the enabled modules declare for the blocks of the document. */
+  blockActions(): BlockActionDeclaration[] {
+    return this.enabledModules().flatMap((manifest) => manifest.blockActions);
   }
 
   provides(rendererIdentifier: string): boolean {

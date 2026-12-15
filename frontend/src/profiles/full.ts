@@ -4,6 +4,7 @@ import alertFolding from '../modules/alert-folding/manifest';
 import characterChecks from '../modules/character-checks/manifest';
 import codeBlocks from '../modules/code-blocks/manifest';
 import commandPalette from '../modules/command-palette/manifest';
+import diagramViewer from '../modules/diagram-viewer/manifest';
 import diffView from '../modules/diff-view/manifest';
 import fileLanguage from '../modules/file-language/manifest';
 import graphviz from '../modules/graphviz/manifest';
@@ -30,6 +31,7 @@ const manifests: readonly ModuleManifest[] = [
   characterChecks,
   fileLanguage,
   codeBlocks,
+  diagramViewer,
   taskToggle,
   alertFolding,
   hoverPreview,

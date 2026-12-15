@@ -88,8 +88,8 @@ export function shortcutKeys(shortcut: string): string[] {
     Plus: '+',
     Minus: '−',
     ...(isApple
-      ? { Mod: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧' }
-      : { Mod: 'Ctrl', Control: 'Ctrl', Alt: 'Alt', Shift: 'Shift' }),
+      ? { Mod: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧', Enter: '↩' }
+      : { Mod: 'Ctrl', Control: 'Ctrl', Alt: 'Alt', Shift: 'Shift', Enter: 'Enter' }),
   };
   return shortcut.split('-').map((part) => names[part] ?? part.toUpperCase());
 }

@@ -24,6 +24,9 @@ func TestDefaultsWorkOffline(t *testing.T) {
 	if editor.Theme != ThemeAuto || editor.FontSizePixels != 17 || editor.LineWidthCharacters != 72 || editor.FontFamily != "" {
 		t.Errorf("editor = %+v", editor)
 	}
+	if editor.DiagramMinimumScalePercent != 60 {
+		t.Errorf("diagram minimum scale = %d", editor.DiagramMinimumScalePercent)
+	}
 }
 
 func TestMerge(t *testing.T) {
@@ -98,6 +101,8 @@ func TestMergeRejectsMistakes(t *testing.T) {
 		"unknown theme":           "[editor]\ntheme = \"system\"",
 		"font size too small":     "[editor]\nfont_size_pixels = 4",
 		"line width too large":    "[editor]\nline_width_characters = 500",
+		"diagram scale too small": "[editor]\ndiagram_minimum_scale_percent = 5",
+		"diagram scale too large": "[editor]\ndiagram_minimum_scale_percent = 150",
 		"font family with a rule": "[editor]\nfont_family = \"serif; color: red\"",
 	} {
 		configuration := Default()

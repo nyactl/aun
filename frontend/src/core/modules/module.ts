@@ -45,6 +45,18 @@ export interface ToolbarDeclaration {
   readonly order: number;
 }
 
+/**
+ * A button on every table, diagram and formula block of the document. It
+ * runs one of the module's commands with the cursor at that block. Like a
+ * toolbar button it is there before the module's code is loaded.
+ */
+export interface BlockActionDeclaration {
+  /** The identifier of the command the button runs. */
+  readonly command: string;
+  /** The text on the button. */
+  readonly label: string;
+}
+
 export interface ModuleManifest {
   /** Unique name; also the key of the module's table in the configuration. */
   readonly identifier: string;
@@ -57,6 +69,7 @@ export interface ModuleManifest {
   readonly enabledByDefault: boolean;
   readonly commands: readonly CommandDeclaration[];
   readonly toolbar: readonly ToolbarDeclaration[];
+  readonly blockActions: readonly BlockActionDeclaration[];
   /**
    * The name of a boolean option of the module. When the configuration sets
    * it, the module is loaded at startup whatever its activation, so that a
@@ -69,7 +82,8 @@ export interface ModuleManifest {
   load(): Promise<{ readonly default: ModuleFactory }>;
 }
 
-type ManifestDefaults = 'documentKinds' | 'enabledByDefault' | 'commands' | 'toolbar' | 'renderers';
+type ManifestDefaults =
+  'documentKinds' | 'enabledByDefault' | 'commands' | 'toolbar' | 'blockActions' | 'renderers';
 
 /** Fills in what most manifests leave at the default. */
 export function defineManifest(
@@ -81,6 +95,7 @@ export function defineManifest(
     enabledByDefault: true,
     commands: [],
     toolbar: [],
+    blockActions: [],
     renderers: [],
     ...manifest,
   };

@@ -164,6 +164,7 @@ font_family = ""             # a CSS font list for prose; empty: the system's in
 code_font_family = ""        # a CSS font list for code; empty: the system's monospace font
 font_size_pixels = 17        # 12 to 28
 line_width_characters = 72   # about this many characters in a line of prose, 40 to 200
+diagram_minimum_scale_percent = 60  # a diagram that is too wide shrinks to this share of its size, 10 to 100
 follow_editor_cursor = true  # scroll the page to Neovim's cursor
 follow_editor_scroll = true  # scroll the page with Neovim's window
 remote_images = false        # load images from other machines
@@ -191,6 +192,8 @@ line_width_characters = 80
 ```
 
 The line width counts characters of running text. Diagrams and tables may be wider than that; code files that are not Markdown use the whole window.
+
+A diagram that is wider than the room it has (up to 1000 pixels) is scaled down to fit. It is not scaled below `diagram_minimum_scale_percent` of its own size, where its text would get too small to read; from there on it scrolls sideways inside its block. With 100 a diagram is never scaled down.
 
 ### Renderers
 

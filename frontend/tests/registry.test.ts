@@ -39,6 +39,7 @@ function setup(modules: Configuration['modules'] = {}, kind: 'markdown' | 'text'
       activation: 'command',
       commands: [{ identifier: 'palette.run', title: 'Run', shortcut: 'Alt-p' }],
       toolbar: [{ command: 'palette.run', label: 'Commands', order: 1 }],
+      blockActions: [{ command: 'palette.run', label: 'Run here' }],
       load: loads.palette,
     }),
     defineManifest({
@@ -112,6 +113,15 @@ describe('ModuleRegistry', () => {
         .registry.toolbar()
         .map(({ label }) => label),
     ).toEqual(['Commands']);
+  });
+
+  it('offers the block buttons of the enabled modules without loading them', () => {
+    const everything = setup();
+    expect(everything.registry.blockActions()).toEqual([
+      { command: 'palette.run', label: 'Run here' },
+    ]);
+    expect(everything.loads.palette).not.toHaveBeenCalled();
+    expect(setup({ palette: { enabled: false, options: {} } }).registry.blockActions()).toEqual([]);
   });
 
   it('leaves out modules that do not fit the kind of document', () => {

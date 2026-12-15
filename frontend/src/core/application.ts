@@ -4,7 +4,12 @@
  */
 import { redo, undo } from '@codemirror/commands';
 import catalog from '@catalog/renderers.json';
-import { addAppearanceControls, appearanceCommands, commandButton } from './appearance-controls';
+import {
+  addAppearanceControls,
+  appearanceCommands,
+  commandButton,
+  withShortcut,
+} from './appearance-controls';
 import { CommandRegistry } from './commands';
 import type { Configuration } from './configuration';
 import { connect, type Connection } from './connection';
@@ -16,6 +21,7 @@ import {
 } from './editor-cursor';
 import { Editor } from './editor';
 import { livePreview, setDarkTheme } from './markdown/live-preview';
+import type { BlockAction } from './markdown/widgets';
 import type { ModuleContext, ModuleManifest } from './modules/module';
 import { ModuleRegistry } from './modules/registry';
 import { protocolVersion, type ServerMessage, type SessionState, type Welcome } from './protocol';
@@ -93,6 +99,24 @@ class Application {
   }
   private readonly stateItem: HTMLElement;
 
+  /** The buttons the modules declare for blocks, each running its command. */
+  private blockActions(): BlockAction[] {
+    return this.registry.blockActions().flatMap((declared) => {
+      const command = this.commands.list().find((known) => known.identifier === declared.command);
+      return command === undefined
+        ? []
+        : [
+            {
+              label: declared.label,
+              title: withShortcut(command.title, command),
+              run: () => {
+                void this.commands.run(command.identifier);
+              },
+            },
+          ];
+    });
+  }
+
   constructor(
     shell: Shell,
     private readonly connection: Connection,
@@ -147,6 +171,7 @@ class Application {
                 render: (request) => rendering.render(request),
                 imageAddress: (source) =>
                   imageAddress(source, this.configuration.editor.remoteImages),
+                blockActions: () => this.blockActions(),
               },
               dark,
             )

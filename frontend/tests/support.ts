@@ -11,6 +11,7 @@ export function defaultConfiguration(): Configuration {
       codeFontFamily: '',
       fontSizePixels: 17,
       lineWidthCharacters: 72,
+      diagramMinimumScalePercent: 60,
       followEditorCursor: true,
       followEditorScroll: true,
       remoteImages: false,

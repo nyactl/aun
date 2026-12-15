@@ -121,6 +121,7 @@ describe('typography', () => {
     expect(root.style.getPropertyValue('--font-size')).toBe('19px');
     expect(root.style.getPropertyValue('--font-prose')).toBe('Georgia, serif');
     expect(root.style.getPropertyValue('--line-width-characters')).toBe('80');
+    expect(root.style.getPropertyValue('--diagram-minimum-scale')).toBe('0.6');
     expect(root.style.getPropertyValue('--font-code')).toBe('');
   });
 
@@ -211,5 +212,6 @@ describe('shortcuts with the plus and the minus key', () => {
     expect(shortcutKeys('Mod-Shift-p')).toHaveLength(3);
     expect(shortcutKeys('Alt-0').at(-1)).toBe('0');
     expect(shortcutKeys('Alt-b').at(-1)).toBe('B');
+    expect(['↩', 'Enter']).toContain(shortcutKeys('Alt-Enter').at(-1));
   });
 });
