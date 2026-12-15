@@ -16,6 +16,7 @@ import outline from '../modules/outline/manifest';
 import pasteMarkdown from '../modules/paste-markdown/manifest';
 import plantuml from '../modules/plantuml/manifest';
 import readingMode from '../modules/reading-mode/manifest';
+import tableEditing from '../modules/table-editing/manifest';
 import taskToggle from '../modules/task-toggle/manifest';
 import versionComparison from '../modules/version-comparison/manifest';
 import vimMode from '../modules/vim-mode/manifest';
@@ -33,6 +34,7 @@ const manifests: readonly ModuleManifest[] = [
   fileLanguage,
   codeBlocks,
   diagramViewer,
+  tableEditing,
   taskToggle,
   alertFolding,
   hoverPreview,

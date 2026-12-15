@@ -60,7 +60,10 @@ test('lists the jumps with their Vim keys in the palette and runs them from ther
   await expect(page.locator('.aun-table')).toHaveClass(/aun-block-selected/);
 });
 
-test('lists the keys of reading mode, Vim mode and the viewer', async ({ page, workspace }) => {
+test('lists the keys of reading mode, Vim mode, the viewer and tables', async ({
+  page,
+  workspace,
+}) => {
   const document = await workspace.open('note.md', sample);
   await show(page, document);
   await page.locator('.cm-content').click();
@@ -69,6 +72,7 @@ test('lists the keys of reading mode, Vim mode and the viewer', async ({ page, w
   await expect(keys.locator('h3')).toHaveText([
     'In reading mode and in the normal mode of the Vim mode',
     'In the full-screen viewer',
+    'In a table',
   ]);
   for (const key of [
     'j',
@@ -92,6 +96,11 @@ test('lists the keys of reading mode, Vim mode and the viewer', async ({ page, w
   for (const key of ['h', 'l', '+', '-', '0', '1', 'n', 'p', 'q', 'Escape']) {
     await expect(
       keys.locator('section').nth(1).locator('kbd', { hasText: key }).first(),
+    ).toBeVisible();
+  }
+  for (const key of ['Tab', 'Shift-Enter', 'Escape', 'h', 'i', 'o']) {
+    await expect(
+      keys.locator('section').nth(2).locator('kbd', { hasText: key }).first(),
     ).toBeVisible();
   }
   await page.keyboard.press('Escape');

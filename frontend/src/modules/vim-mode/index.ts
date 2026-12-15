@@ -2,7 +2,7 @@ import { Prec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { Vim, getCM, vim } from '@replit/codemirror-vim';
 import { moveOverBlocks, openSelectedBlock, selectedBlock } from '../../core/markdown/live-preview';
-import { goToBlock, goToHeading } from '../../core/markdown/navigation';
+import { goToBlock, goToHeading, modalKeys } from '../../core/markdown/navigation';
 import type { ModuleFactory } from '../../core/modules/module';
 import './vim-mode.css';
 
@@ -134,7 +134,7 @@ const vimMode: ModuleFactory = (context) => {
   });
   // The bindings have to see keys before the editor's own key map does.
   // The mode stands in the status bar of the page, not in a line of its own.
-  const bindings = Prec.highest([blockKeys, vim({ status: false })]);
+  const bindings = [modalKeys.of(true), Prec.highest([blockKeys, vim({ status: false })])];
   let remove: (() => void) | null = null;
   const item = context.shell.addStatusItem('right', 80).element;
   item.dataset.role = 'vim-mode';

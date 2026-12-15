@@ -21,6 +21,8 @@ export interface PreviewServices {
   imageAddress(source: string): string | null;
   /** The buttons every table, diagram and formula block gets. */
   blockActions(): readonly BlockAction[];
+  /** Says that the document shows a table, for the modules that wait for one. */
+  tableShown(): void;
 }
 
 /** How long typing in a block may pause before the picture is rendered anew. */
@@ -101,7 +103,11 @@ const actionsClass = 'aun-block-actions';
  * Adds the block's buttons to its element. They show while the pointer is
  * over the block or the cursor is at it.
  */
-function addBlockActions(element: HTMLElement, view: EditorView, services: PreviewServices): void {
+export function addBlockActions(
+  element: HTMLElement,
+  view: EditorView,
+  services: PreviewServices,
+): void {
   const actions = services.blockActions();
   if (actions.length === 0) {
     return;
@@ -304,6 +310,7 @@ export class TableWidget extends WidgetType {
   }
 
   override toDOM(view: EditorView): HTMLElement {
+    this.services.tableShown();
     const wrapper = document.createElement('div');
     wrapper.className = 'aun-table';
     wrapper.classList.toggle(selectedClass, this.selected);

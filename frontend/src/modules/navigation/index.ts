@@ -16,7 +16,10 @@ const documentKeys: KeyGroup = {
     ['gg  G', 'To the start, the end of the document'],
     [']]  [[', 'To the next, the previous heading'],
     [']d  [d', 'To the next, the previous diagram, formula or table'],
-    ['Enter', 'Show the source of the block at the cursor; in reading mode, show it full screen'],
+    [
+      'Enter',
+      'Go into the table at the cursor, or show the source of the diagram or formula; in reading mode, show the block full screen',
+    ],
     ['f', 'Show the block at the cursor full screen'],
     ['/', 'Find'],
   ],
@@ -30,6 +33,20 @@ const viewerKeys: KeyGroup = {
     ['0  1', 'Fit to the window, actual size'],
     ['n  p', 'The next, the previous diagram'],
     ['q  Escape', 'Close'],
+  ],
+};
+
+const tableKeys: KeyGroup = {
+  title: 'In a table',
+  keys: [
+    ['Tab  Shift-Tab', 'The next, the previous cell; Tab in the last cell adds a row'],
+    ['Enter', 'The cell below; in the last row, a new row'],
+    ['Shift-Enter', 'A line break inside the cell'],
+    ['←  →  ↑  ↓', 'The cell beside, above or below, from the edge of the text'],
+    ['Escape', 'Back to the document'],
+    ['h  j  k  l', 'With the Vim mode: the cell to the left, below, above, to the right'],
+    ['i  a', 'With the Vim mode: type at the start, the end of the cell; Escape stops typing'],
+    ['o  O', 'With the Vim mode: a new row below, above'],
   ],
 };
 
@@ -62,10 +79,11 @@ const navigation: ModuleFactory = (context) => {
   const showKeys = (): void => {
     const overlay = context.shell.openOverlay({ title: 'Keys', size: 'dialog' });
     overlay.element.classList.add('aun-keys');
-    // The viewer is a module of its own and may be left out or switched off.
+    // The viewer and the tables are modules of their own and may be left out or switched off.
     overlay.element.append(
       table(documentKeys),
       ...(has('diagram-viewer.open') ? [table(viewerKeys)] : []),
+      ...(has('table-editing.insert-table') ? [table(tableKeys)] : []),
     );
   };
 

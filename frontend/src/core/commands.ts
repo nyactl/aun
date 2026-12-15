@@ -11,7 +11,8 @@ export interface CommandDeclaration {
   /**
    * Keys joined by "-": modifiers Mod (Command on macOS, Control elsewhere),
    * Control, Alt and Shift, then one key, e.g. "Mod-Shift-p" or "Alt-o".
-   * The plus and the minus key are written "Plus" and "Minus". Empty for a
+   * The plus, the minus, the comma and the full stop key are written "Plus",
+   * "Minus", "Comma" and "Period". Empty for a
    * command that has no shortcut of its own.
    */
   readonly shortcut: string;
@@ -21,6 +22,12 @@ export interface CommandDeclaration {
    * bind these; the palette shows them.
    */
   readonly vimKeys?: string;
+  /**
+   * Where the shortcut applies, for a command that only makes sense in one
+   * place. Such a shortcut is not a key of the whole page: the module binds
+   * it there itself, and other places may use the same keys.
+   */
+  readonly within?: 'table';
 }
 
 export type CommandHandler = () => void | Promise<void>;
@@ -59,6 +66,8 @@ const namedKeys: Readonly<Record<string, string>> = {
   NumpadAdd: 'plus',
   Minus: 'minus',
   NumpadSubtract: 'minus',
+  Comma: 'comma',
+  Period: 'period',
 };
 
 /**
@@ -97,9 +106,22 @@ export function shortcutKeys(shortcut: string): string[] {
   const names: Record<string, string> = {
     Plus: '+',
     Minus: '−',
+    Comma: ',',
+    Period: '.',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
     ...(isApple
-      ? { Mod: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧', Enter: '↩' }
-      : { Mod: 'Ctrl', Control: 'Ctrl', Alt: 'Alt', Shift: 'Shift', Enter: 'Enter' }),
+      ? { Mod: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧', Enter: '↩', Backspace: '⌫' }
+      : {
+          Mod: 'Ctrl',
+          Control: 'Ctrl',
+          Alt: 'Alt',
+          Shift: 'Shift',
+          Enter: 'Enter',
+          Backspace: 'Backspace',
+        }),
   };
   return shortcut === ''
     ? []
@@ -122,7 +144,10 @@ export class CommandRegistry {
       throw new Error(`command ${command.identifier} is registered twice`);
     }
     const clash = this.list().find(
-      (other) => command.shortcut !== '' && other.shortcut === command.shortcut,
+      (other) =>
+        command.shortcut !== '' &&
+        other.shortcut === command.shortcut &&
+        other.within === command.within,
     );
     if (clash !== undefined) {
       throw new Error(
@@ -154,7 +179,7 @@ export class CommandRegistry {
   /** Runs the command bound to the key event, if any. */
   handleKey(event: KeyboardEvent): boolean {
     for (const command of this.commands.values()) {
-      if (shortcutMatches(command.shortcut, event)) {
+      if (command.within === undefined && shortcutMatches(command.shortcut, event)) {
         void this.run(command.identifier);
         return true;
       }

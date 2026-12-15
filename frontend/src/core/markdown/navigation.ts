@@ -4,7 +4,7 @@
  * or commands for this share these functions.
  */
 import { syntaxTree } from '@codemirror/language';
-import { EditorSelection, type EditorState, type Extension } from '@codemirror/state';
+import { EditorSelection, Facet, type EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { collectBlocks } from './blocks';
 
@@ -137,3 +137,12 @@ export function keySequences(
     },
   });
 }
+
+/**
+ * Whether the keys of a modal editor are in force, as in the Vim mode: a
+ * place that takes keys of its own then starts in a mode that moves, and
+ * types only when asked to.
+ */
+export const modalKeys = Facet.define<boolean, boolean>({
+  combine: (values) => values.some(Boolean),
+});

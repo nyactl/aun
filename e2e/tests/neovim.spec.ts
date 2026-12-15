@@ -148,3 +148,36 @@ test('ends with the plugin and tells the page', async ({ page, start }) => {
   await expect(page.locator(state)).toHaveText('disconnected');
   expect(await neovim.lua("require('aun').address() or 'none'")).toBe('none');
 });
+
+test('puts what is typed into a table cell into the buffer, table by table', async ({
+  page,
+  start,
+}) => {
+  const lines = ['before', '', '| Name | Count |', '|---|--:|', '| apple | 1 |', '', 'after'];
+  const neovim = await start(`${lines.join('\n')}\n`);
+  const table = page.locator('.aun-table');
+  await table.locator('td', { hasText: 'apple' }).click();
+  await page.keyboard.type(' pie');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('2');
+  const changed = [
+    'before',
+    '',
+    '| Name      | Count |',
+    '| --------- | ----: |',
+    '| apple pie |    12 |',
+    '',
+    'after',
+  ].join('\n');
+  await expect.poll(() => neovim.buffer()).toBe(changed);
+  // The keyboard is still in the cell: the buffer following along took nothing away.
+  await expect(table.locator('textarea')).toBeFocused();
+  await expect(table.locator('textarea')).toHaveValue('12');
+
+  // A change made in Neovim shows in the table, also in the cell that is typed in.
+  await neovim.command('5s/12/34/');
+  await expect(table.locator('textarea')).toHaveValue('34');
+  await neovim.type('u');
+  await expect(table.locator('textarea')).toHaveValue('12');
+  expect(await page.locator('.cm-line.aun-table-source').count()).toBe(0);
+});

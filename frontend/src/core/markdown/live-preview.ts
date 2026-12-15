@@ -20,7 +20,13 @@ import {
   type Extension,
   type Range,
 } from '@codemirror/state';
-import { Decoration, EditorView, keymap, type DecorationSet } from '@codemirror/view';
+import {
+  Decoration,
+  EditorView,
+  keymap,
+  type DecorationSet,
+  type WidgetType,
+} from '@codemirror/view';
 import type { SyntaxNode, SyntaxNodeRef } from '@lezer/common';
 import { renderableAt, type Renderable } from './renderables';
 import {
@@ -30,6 +36,7 @@ import {
   RenderedWidget,
   SymbolWidget,
   TableWidget,
+  addBlockActions,
   openBlock,
   type PreviewServices,
 } from './widgets';
@@ -51,6 +58,29 @@ const revealMarkup = Facet.define<boolean, boolean>({
  * be edited.
  */
 export const neverRevealMarkup: Extension = revealMarkup.of(false);
+
+/**
+ * How a module lets tables be edited where they are shown. While one is in
+ * the editor, a table is its widget, and a click or Enter at a table goes
+ * into its cells instead of showing its source.
+ */
+export interface TableEditing {
+  /**
+   * The widget that stands for the table with this source. `addActions`
+   * puts the buttons every block has into an element of the widget.
+   */
+  widget(
+    table: { readonly from: number; readonly source: string; readonly selected: boolean },
+    addActions: (element: HTMLElement, view: EditorView) => void,
+  ): WidgetType;
+  /**
+   * Moves the keyboard into the table that starts at the position, to its
+   * first or its last cell. False if the table cannot be edited right now.
+   */
+  enter(view: EditorView, position: number, at: 'start' | 'end'): boolean;
+}
+
+export const tableEditing = Facet.define<TableEditing>();
 
 /** What the preview lets others do with the block the cursor is at. */
 interface BlockControl {
@@ -562,7 +592,7 @@ class Builder {
    */
   private block(
     node: SyntaxNodeRef,
-    widget: (selected: boolean) => RenderedWidget | TableWidget,
+    widget: (selected: boolean) => WidgetType,
     sourceClass: string,
   ): void {
     const { doc } = this.state;
@@ -624,9 +654,17 @@ class Builder {
 
   private table(node: SyntaxNodeRef): boolean {
     const source = this.slice(node);
+    const editing = this.state.facet(tableEditing)[0];
+    const { from } = node;
+    const { services } = this;
     this.block(
       node,
-      (selected) => new TableWidget(source, this.services, selected),
+      (selected) =>
+        editing === undefined
+          ? new TableWidget(source, services, selected)
+          : editing.widget({ from, source, selected }, (element, view) => {
+              addBlockActions(element, view, services);
+            }),
       'aun-table-source',
     );
     return false;
@@ -731,6 +769,9 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
       for (const effect of transaction.effects) {
         if (effect.is(openBlock)) {
           showBlockSource = effect.value;
+          // Whoever asks for a source is at the document, also when the
+          // focus only arrives there within the same task.
+          focused ||= effect.value;
         } else if (effect.is(setFocused)) {
           focused = effect.value;
         } else if (effect.is(engage)) {
@@ -749,6 +790,7 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
         isDark === value.dark &&
         !transaction.docChanged &&
         (!selecting || transaction.selection === undefined) &&
+        transaction.state.facet(tableEditing) === transaction.startState.facet(tableEditing) &&
         syntaxTree(transaction.state) === syntaxTree(transaction.startState);
       if (unchanged) {
         return focused === value.focused && engaged === value.engaged
@@ -870,10 +912,15 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
     });
     return true;
   };
+  const enterTable = (view: EditorView, block: Extent, at: 'start' | 'end'): boolean =>
+    view.state.facet(tableEditing)[0]?.enter(view, block.from, at) ?? false;
   const openAtCursor = (view: EditorView): boolean => {
     const block = blockAtCursor(view);
     if (block === null) {
       return false;
+    }
+    if (enterTable(view, block, 'start')) {
+      return true;
     }
     // In a fenced block the cursor goes to the first line of the content.
     const first = view.state.doc.lineAt(block.from);
@@ -893,7 +940,9 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
         key: 'Backspace',
         run(view) {
           const block = blockAtCursor(view);
-          return block?.to === view.state.selection.main.head ? showSource(view, block.to) : false;
+          return block?.to === view.state.selection.main.head
+            ? enterTable(view, block, 'end') || showSource(view, block.to)
+            : false;
         },
       },
       {
@@ -901,7 +950,7 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
         run(view) {
           const block = blockAtCursor(view);
           return block?.from === view.state.selection.main.head
-            ? showSource(view, block.from)
+            ? enterTable(view, block, 'start') || showSource(view, block.from)
             : false;
         },
       },

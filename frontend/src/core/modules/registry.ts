@@ -66,10 +66,24 @@ export class ModuleRegistry implements RendererProvider {
   }
 
   /** Starts every module that activates at startup; returns the failures. */
-  async activateStartupModules(): Promise<{ manifest: ModuleManifest; error: unknown }[]> {
-    const startup = this.enabledModules().filter(
-      (manifest) => manifest.activation === 'startup' || this.startsSwitchedOn(manifest),
+  activateStartupModules(): Promise<{ manifest: ModuleManifest; error: unknown }[]> {
+    return this.activateAll(
+      this.enabledModules().filter(
+        (manifest) => manifest.activation === 'startup' || this.startsSwitchedOn(manifest),
+      ),
     );
+  }
+
+  /** Starts every module that waits for a table in the document; returns the failures. */
+  activateTableModules(): Promise<{ manifest: ModuleManifest; error: unknown }[]> {
+    return this.activateAll(
+      this.enabledModules().filter((manifest) => manifest.activation === 'table'),
+    );
+  }
+
+  private async activateAll(
+    startup: readonly ModuleManifest[],
+  ): Promise<{ manifest: ModuleManifest; error: unknown }[]> {
     const results = await Promise.allSettled(
       startup.map((manifest) => this.activate(manifest.identifier)),
     );

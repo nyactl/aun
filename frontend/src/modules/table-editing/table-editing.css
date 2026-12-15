@@ -1,0 +1,166 @@
+/*
+ * A table that is edited where it is shown. It is as wide as the text, or
+ * expanded: then it starts where the text does and may grow up to the edges
+ * of the window. Wider than its room, it scrolls sideways.
+ */
+.aun-table.aun-table-editable {
+  --window-margin: 24px;
+  margin-right: 0;
+}
+.aun-table-editable .aun-table-scroller {
+  display: flex;
+}
+.aun-table-editable table {
+  flex: none;
+}
+.aun-table.aun-table-expanded {
+  --text-width: min(100cqw, var(--line-width-characters) * 0.48em + 64px);
+  --room-beside: max(0px, (100cqw - var(--text-width)) / 2 - var(--window-margin));
+  margin-inline: calc(-1 * var(--room-beside));
+  padding-inline: 0;
+}
+/* The room left of the table; a table that needs it takes it. */
+.aun-table-expanded .aun-table-scroller::before {
+  content: '';
+  flex: 0 1 calc(var(--room-beside) + 32px);
+}
+.aun-table-expanded .aun-table-toolbar {
+  left: calc(var(--room-beside) + 32px);
+}
+
+.aun-table-editable :is(th, td) {
+  cursor: text;
+  min-width: 2em;
+  height: 1.5em;
+}
+.aun-table-editable :is(th, td):is(.aun-table-cell-editing, .aun-table-cell-selected) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* The frame is around the cell then, not around the table. */
+.aun-table.aun-block-selected:focus-within table {
+  outline: none;
+}
+
+/* The cell says where the keyboard is; the cursor of the document, also the one of the Vim mode, has nothing to add. */
+.cm-editor:has(.aun-table-editable:focus-within) :is(.cm-cursorLayer, .cm-vimCursorLayer) {
+  display: none;
+}
+
+/* The field is as large as its text: an unseen copy of the text gives the cell its size. */
+.aun-table-field-holder {
+  position: relative;
+}
+.aun-table-field-holder::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+.aun-table-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  white-space: pre-wrap;
+}
+
+/* The buttons of a table stand above it, where they cover none of its cells. */
+.aun-table-toolbar {
+  position: absolute;
+  bottom: 100%;
+  left: 32px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms;
+  user-select: none;
+}
+/* The size of the text is set on the buttons: the place of the toolbar is counted in that of the document. */
+.aun-table-toolbar button {
+  font: 12px/20px var(--font-prose);
+}
+.aun-table:is(:hover, :focus-within, .aun-block-selected) > .aun-table-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+.aun-table-read-only .aun-table-toolbar [data-changes] {
+  display: none;
+}
+
+.aun-table-menu {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 4px;
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  background: var(--background);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+  font: 13px/20px var(--font-prose);
+}
+.aun-table-menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.aun-table-menu button:is(:hover, :focus-visible) {
+  background: var(--background-muted);
+  outline: none;
+}
+.aun-table-menu kbd {
+  color: var(--foreground-muted);
+  font: inherit;
+}
+.aun-table-menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.aun-table-size {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.aun-table-size label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+.aun-table-size input {
+  width: 6em;
+  padding: 4px 8px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+.aun-table-size button {
+  align-self: flex-end;
+}

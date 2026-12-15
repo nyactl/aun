@@ -99,6 +99,28 @@ class Application {
   }
   private readonly stateItem: HTMLElement;
 
+  private tablesShown = false;
+
+  /** The first table of the document starts the modules that wait for one. */
+  private tableShown(): void {
+    if (this.tablesShown) {
+      return;
+    }
+    this.tablesShown = true;
+    void this.registry.activateTableModules().then((failures) => {
+      this.reportFailures(failures);
+    });
+  }
+
+  private reportFailures(failures: readonly { manifest: ModuleManifest; error: unknown }[]): void {
+    for (const failure of failures) {
+      this.shell.notify(
+        'error',
+        `The ${failure.manifest.title} module failed to start: ${describe(failure.error)}`,
+      );
+    }
+  }
+
   /** The buttons the modules declare for blocks, each running its command. */
   private blockActions(): BlockAction[] {
     return this.registry.blockActions().flatMap((declared) => {
@@ -172,6 +194,9 @@ class Application {
                 imageAddress: (source) =>
                   imageAddress(source, this.configuration.editor.remoteImages),
                 blockActions: () => this.blockActions(),
+                tableShown: () => {
+                  this.tableShown();
+                },
               },
               dark,
             )
@@ -256,12 +281,7 @@ class Application {
     window.document.documentElement.dataset.ready = 'document';
 
     void this.registry.activateStartupModules().then((failures) => {
-      for (const failure of failures) {
-        shell.notify(
-          'error',
-          `The ${failure.manifest.title} module failed to start: ${describe(failure.error)}`,
-        );
-      }
+      this.reportFailures(failures);
       window.document.documentElement.dataset.ready = 'modules';
     });
   }

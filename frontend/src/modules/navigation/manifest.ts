@@ -4,7 +4,7 @@ export default defineManifest({
   identifier: 'navigation',
   title: 'Navigation',
   description:
-    'Jumps from heading to heading and from block to block, and lists the keys of reading mode, Vim mode and the viewer.',
+    'Jumps from heading to heading and from block to block, and lists the keys of reading mode, Vim mode, the viewer and tables.',
   activation: 'command',
   documentKinds: ['markdown'],
   commands: [
@@ -34,7 +34,7 @@ export default defineManifest({
     },
     {
       identifier: 'navigation.keys',
-      title: 'Show the keys of reading mode, Vim mode and the viewer',
+      title: 'Show the keys of reading mode, Vim mode, the viewer and tables',
       shortcut: 'Alt-k',
     },
   ],

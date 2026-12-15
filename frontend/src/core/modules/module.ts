@@ -27,9 +27,10 @@ import type { Shell } from '../shell/shell';
  * When the registry loads a module:
  * - "startup": right after the page has shown the document;
  * - "command": when one of its commands runs for the first time;
- * - "renderer": when the document first needs one of its renderers.
+ * - "renderer": when the document first needs one of its renderers;
+ * - "table": when the document first shows a table.
  */
-export type Activation = 'startup' | 'command' | 'renderer';
+export type Activation = 'startup' | 'command' | 'renderer' | 'table';
 
 /**
  * A button in the toolbar that runs one of the module's commands. It is

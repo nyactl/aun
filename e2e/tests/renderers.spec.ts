@@ -356,7 +356,7 @@ test('moves the cursor over tables, diagrams and formulas without showing their 
   );
 });
 
-test('shows the source of a block on Enter or a click and hides it on Escape or on leaving', async ({
+test('shows the source of a block when asked to and hides it on Escape or on leaving', async ({
   page,
   workspace,
 }) => {
@@ -372,7 +372,11 @@ test('shows the source of a block on Enter or a click and hides it on Escape or 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(table).toHaveClass(/aun-block-selected/);
+  // Enter at a table goes into its cells; its source is behind a button of its own.
   await page.keyboard.press('Enter');
+  await expect(table.locator('th textarea')).toBeFocused();
+  await expect(tableSource).toHaveCount(0);
+  await table.getByRole('button', { name: 'Source' }).click();
   await expect(tableSource).toHaveCount(3);
   await expect(table).toBeVisible();
   await page.keyboard.press('ArrowRight');
@@ -385,7 +389,7 @@ test('shows the source of a block on Enter or a click and hides it on Escape or 
 
   // Backspace at a block must not take the whole block away.
   await page.keyboard.press('Backspace');
-  await expect(tableSource).toHaveCount(3);
+  await expect(table.locator('td textarea')).toBeFocused();
   expect(await editorText(page)).toBe(blocks.replace('| a |', '| Xa |'));
 
   await diagram.click();

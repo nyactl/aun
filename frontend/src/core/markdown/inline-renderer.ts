@@ -67,7 +67,11 @@ function appendInline(target: Node, node: SyntaxNode, source: string): void {
       target.appendChild(link);
     } else if (child.name === 'Escape') {
       target.appendChild(document.createTextNode(source.slice(child.from + 1, child.to)));
-    } else if (child.name === 'HardBreak') {
+    } else if (
+      child.name === 'HardBreak' ||
+      // The one way to break a line inside a table cell.
+      (child.name === 'HTMLTag' && /^<br\s*\/?>$/i.test(source.slice(child.from, child.to)))
+    ) {
       target.appendChild(document.createElement('br'));
     } else if (child.firstChild !== null) {
       appendInline(target, child, source);
@@ -84,6 +88,21 @@ export function renderInlineMarkdown(source: string): DocumentFragment {
   const tree = parser.parse(source);
   for (let block = tree.topNode.firstChild; block !== null; block = block.nextSibling) {
     appendInline(fragment, block, source);
+  }
+  return fragment;
+}
+
+/** Renders the source of one table cell, the way the table it stands in reads it. */
+export function renderTableCell(source: string): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  const row = `| ${source} |\n| - |`;
+  const cell = parser
+    .parse(row)
+    .topNode.getChild('Table')
+    ?.getChild('TableHeader')
+    ?.getChild('TableCell');
+  if (cell !== null && cell !== undefined) {
+    appendInline(fragment, cell, row);
   }
   return fragment;
 }

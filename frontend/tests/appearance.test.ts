@@ -233,4 +233,48 @@ describe('shortcuts with the plus and the minus key', () => {
       registry.register({ identifier: 'four', title: 'Four', shortcut: 'Alt-x', run }),
     ).toThrow('share the shortcut');
   });
+
+  it('belong to one place only when the command says so', () => {
+    const registry = new CommandRegistry(() => undefined);
+    const ran: string[] = [];
+    const command = (identifier: string, within?: 'table') => ({
+      identifier,
+      title: identifier,
+      shortcut: 'Alt-x',
+      ...(within === undefined ? {} : { within }),
+      run: (): void => {
+        ran.push(identifier);
+      },
+    });
+    registry.register(command('everywhere'));
+    registry.register(command('in a table', 'table'));
+    expect(() => registry.register(command('in a table too', 'table'))).toThrow(
+      'share the shortcut',
+    );
+    // The page only runs the command that is not bound to a place.
+    expect(registry.handleKey(key('KeyX', '≈'))).toBe(true);
+    expect(ran).toEqual(['everywhere']);
+  });
+
+  it('name the arrow keys and the keys of the punctuation', () => {
+    expect(shortcutKeys('Alt-Shift-ArrowUp').at(-1)).toBe('↑');
+    expect(shortcutKeys('Alt-Shift-Comma').at(-1)).toBe(',');
+    expect(
+      shortcutMatches(
+        'Alt-Shift-Period',
+        new KeyboardEvent('keydown', { code: 'Period', key: '˘', altKey: true, shiftKey: true }),
+      ),
+    ).toBe(true);
+    expect(
+      shortcutMatches(
+        'Alt-Shift-ArrowLeft',
+        new KeyboardEvent('keydown', {
+          code: 'ArrowLeft',
+          key: 'ArrowLeft',
+          altKey: true,
+          shiftKey: true,
+        }),
+      ),
+    ).toBe(true);
+  });
 });

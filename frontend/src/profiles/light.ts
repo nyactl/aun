@@ -17,6 +17,7 @@ import navigation from '../modules/navigation/manifest';
 import outline from '../modules/outline/manifest';
 import pasteMarkdown from '../modules/paste-markdown/manifest';
 import readingMode from '../modules/reading-mode/manifest';
+import tableEditing from '../modules/table-editing/manifest';
 import taskToggle from '../modules/task-toggle/manifest';
 import whitespace from '../modules/whitespace/manifest';
 import wordCount from '../modules/word-count/manifest';
@@ -29,6 +30,7 @@ const manifests: readonly ModuleManifest[] = [
   fileLanguage,
   codeBlocks,
   diagramViewer,
+  tableEditing,
   taskToggle,
   alertFolding,
   hoverPreview,

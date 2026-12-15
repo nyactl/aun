@@ -213,6 +213,8 @@ test('says that the connection is lost and takes no changes until it is back', a
   await page.locator('.cm-line', { hasText: 'alpha' }).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' kept');
+  // The state still says "saved" for a moment after the last key.
+  await expect.poll(() => document.read()).toBe('alpha kept\n');
   await expect(page.locator('[data-role="document-state"]')).toHaveText('saved');
 
   document.stop();
