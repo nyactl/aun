@@ -20,3 +20,8 @@
   color: var(--foreground);
   font: 13px var(--font-code);
 }
+
+/* As for the page's own cursor: the frame of a block says where the cursor is. */
+.cm-editor:has(.aun-block-selected) .cm-vimCursorLayer {
+  display: none;
+}

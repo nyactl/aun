@@ -13,6 +13,7 @@ import fileLanguage from '../modules/file-language/manifest';
 import hoverPreview from '../modules/hover-preview/manifest';
 import math from '../modules/math/manifest';
 import mermaid from '../modules/mermaid/manifest';
+import navigation from '../modules/navigation/manifest';
 import outline from '../modules/outline/manifest';
 import pasteMarkdown from '../modules/paste-markdown/manifest';
 import readingMode from '../modules/reading-mode/manifest';
@@ -33,6 +34,7 @@ const manifests: readonly ModuleManifest[] = [
   hoverPreview,
   pasteMarkdown,
   outline,
+  navigation,
   readingMode,
   commandPalette,
   wordCount,

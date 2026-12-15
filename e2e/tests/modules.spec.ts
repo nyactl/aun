@@ -384,6 +384,8 @@ test('offers every command in the palette and runs the chosen one', async ({ pag
 });
 
 test('switches reading mode and focus mode', async ({ page, workspace }) => {
+  // Without its navigation keys reading mode leaves every key to the text.
+  await workspace.configure('[modules.reading-mode]\nnavigation_keys = false\n');
   const document = await workspace.open('guide.md', sample);
   await show(page, document);
   const editor = page.locator('.cm-editor');
@@ -484,7 +486,7 @@ test('starts modules switched on or leaves them out as the configuration says', 
 
   await page.keyboard.press('ControlOrMeta+Shift+p');
   await expect(page.locator('.aun-palette-item', { hasText: 'outline' })).toHaveCount(1);
-  await expect(page.locator('.aun-palette-item', { hasText: 'Vim' })).toHaveCount(0);
+  await expect(page.locator('.aun-palette-item', { hasText: 'Vim key bindings' })).toHaveCount(0);
 });
 
 test('offers a plain text file only the modules that fit it', async ({ page, workspace }) => {

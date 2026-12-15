@@ -137,4 +137,23 @@ export async function editorText(page: Page): Promise<string> {
   });
 }
 
+/** Where the cursor is: the number of its line and what stands in that line. */
+export async function cursorLine(page: Page): Promise<string> {
+  return page.locator('.cm-content').evaluate((content) => {
+    const view = (content as unknown as { cmTile?: { view?: unknown } }).cmTile?.view as
+      | {
+          state: {
+            selection: { main: { head: number } };
+            doc: { lineAt(position: number): { number: number; text: string } };
+          };
+        }
+      | undefined;
+    if (view === undefined) {
+      throw new Error('the editor view is not reachable from its content element');
+    }
+    const line = view.state.doc.lineAt(view.state.selection.main.head);
+    return `${line.number}: ${line.text}`;
+  });
+}
+
 export { expect };

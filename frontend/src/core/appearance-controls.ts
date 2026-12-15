@@ -48,7 +48,7 @@ const themeIcons: Readonly<Record<ThemeMode, string>> = {
 
 /** The text of a tooltip: what the control does and the shortcut that does the same. */
 export function withShortcut(label: string, command: CommandDeclaration): string {
-  return `${label} (${formatShortcut(command.shortcut)})`;
+  return command.shortcut === '' ? label : `${label} (${formatShortcut(command.shortcut)})`;
 }
 
 /** A toolbar button with text on it that runs a command; the tooltip names the shortcut. */

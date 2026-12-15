@@ -12,6 +12,7 @@ export default defineManifest({
       identifier: 'diagram-viewer.open',
       title: 'Show the diagram at the cursor full screen',
       shortcut: 'Alt-Enter',
+      vimKeys: 'f',
     },
   ],
   blockActions: [{ command: 'diagram-viewer.open', label: 'Full screen' }],

@@ -11,9 +11,16 @@ export interface CommandDeclaration {
   /**
    * Keys joined by "-": modifiers Mod (Command on macOS, Control elsewhere),
    * Control, Alt and Shift, then one key, e.g. "Mod-Shift-p" or "Alt-o".
-   * The plus and the minus key are written "Plus" and "Minus".
+   * The plus and the minus key are written "Plus" and "Minus". Empty for a
+   * command that has no shortcut of its own.
    */
   readonly shortcut: string;
+  /**
+   * The keys that run the command in reading mode and in the normal mode of
+   * the Vim mode, as Vim writes them: "]]". The modules that bind keys there
+   * bind these; the palette shows them.
+   */
+  readonly vimKeys?: string;
 }
 
 export type CommandHandler = () => void | Promise<void>;
@@ -72,6 +79,9 @@ function eventKey(event: KeyboardEvent): string {
 }
 
 export function shortcutMatches(shortcut: string, event: KeyboardEvent): boolean {
+  if (shortcut === '') {
+    return false;
+  }
   const parsed = parseShortcut(shortcut);
   return (
     parsed.key === eventKey(event) &&
@@ -91,7 +101,9 @@ export function shortcutKeys(shortcut: string): string[] {
       ? { Mod: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧', Enter: '↩' }
       : { Mod: 'Ctrl', Control: 'Ctrl', Alt: 'Alt', Shift: 'Shift', Enter: 'Enter' }),
   };
-  return shortcut.split('-').map((part) => names[part] ?? part.toUpperCase());
+  return shortcut === ''
+    ? []
+    : shortcut.split('-').map((part) => names[part] ?? part.toUpperCase());
 }
 
 /** The shortcut as the platform writes it, for tooltips and messages. */
@@ -109,7 +121,9 @@ export class CommandRegistry {
     if (this.commands.has(command.identifier)) {
       throw new Error(`command ${command.identifier} is registered twice`);
     }
-    const clash = this.list().find((other) => other.shortcut === command.shortcut);
+    const clash = this.list().find(
+      (other) => command.shortcut !== '' && other.shortcut === command.shortcut,
+    );
     if (clash !== undefined) {
       throw new Error(
         `commands ${clash.identifier} and ${command.identifier} share the shortcut ${command.shortcut}`,

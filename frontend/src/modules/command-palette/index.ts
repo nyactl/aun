@@ -68,6 +68,13 @@ const commandPalette: ModuleFactory = (context) => {
             cap.textContent = key;
             shortcut.append(cap);
           }
+          if (command?.vimKeys !== undefined) {
+            const keys = document.createElement('kbd');
+            keys.className = 'aun-palette-vim-keys';
+            keys.textContent = command.vimKeys;
+            keys.title = 'In reading mode and in the normal mode of the Vim mode';
+            shortcut.append(keys);
+          }
           item.append(title, shortcut);
           item.addEventListener('mousedown', (event) => {
             event.preventDefault();

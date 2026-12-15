@@ -60,3 +60,9 @@
   font: 13px/1.5 var(--font-prose);
   text-align: center;
 }
+
+/* Keys of reading mode and Vim mode: written as Vim writes them, in the code font. */
+.aun-palette-shortcut .aun-palette-vim-keys {
+  margin-left: 8px;
+  font-family: var(--font-code);
+}

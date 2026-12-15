@@ -52,6 +52,37 @@ const revealMarkup = Facet.define<boolean, boolean>({
  */
 export const neverRevealMarkup: Extension = revealMarkup.of(false);
 
+/** What the preview lets others do with the block the cursor is at. */
+interface BlockControl {
+  selected(state: EditorState): Extent | null;
+  open(view: EditorView): boolean;
+  move(view: EditorView, forward: boolean): boolean;
+}
+
+const blockControl = Facet.define<BlockControl>();
+
+/**
+ * The table, diagram or formula the cursor is at while its picture stands
+ * for it, which is the block that keys such as Enter act on.
+ */
+export function selectedBlock(state: EditorState): { from: number; to: number } | null {
+  return state.facet(blockControl)[0]?.selected(state) ?? null;
+}
+
+/** Shows the source of the block the cursor is at; false if there is none or it may not show. */
+export function openSelectedBlock(view: EditorView): boolean {
+  return view.state.facet(blockControl)[0]?.open(view) ?? false;
+}
+
+/**
+ * Moves the cursor one line down or up where a block is in the way: onto
+ * the block instead of past it, and from the block to the line beyond it.
+ * False where no block is involved, so the caller moves as it always does.
+ */
+export function moveOverBlocks(view: EditorView, forward: boolean): boolean {
+  return view.state.facet(blockControl)[0]?.move(view, forward) ?? false;
+}
+
 interface PreviewState {
   /** Whether markup shows where the cursor is. */
   readonly revealing: boolean;
@@ -129,6 +160,8 @@ class Builder {
     private readonly services: PreviewServices,
     /** Whether the block at the cursor shows its source. */
     private readonly showBlockSource: boolean,
+    /** Whether the reader put the cursor where it is, so that a block there is framed. */
+    private readonly selecting: boolean,
   ) {}
 
   /** Whether the cursor or a selection is within or next to the range. */
@@ -542,7 +575,13 @@ class Builder {
     const showSource =
       touched && (this.showBlockSource || this.endInside(firstLine.from, lastLine.to));
     if (wholeLines && !showSource) {
-      const closed = Decoration.replace({ widget: widget(touched), block: true }).range(
+      // The frame shows also where no markup is revealed, as in reading mode.
+      const selected =
+        this.selecting &&
+        this.state.selection.ranges.some(
+          (range) => range.from <= lastLine.to && range.to >= firstLine.from,
+        );
+      const closed = Decoration.replace({ widget: widget(selected), block: true }).range(
         firstLine.from,
         lastLine.to,
       );
@@ -645,8 +684,9 @@ function build(
   dark: boolean,
   services: PreviewServices,
   showBlockSource: boolean,
+  selecting: boolean,
 ): Pick<PreviewState, 'decorations' | 'closedBlocks' | 'open'> {
-  const builder = new Builder(state, revealing, dark, services, showBlockSource);
+  const builder = new Builder(state, revealing, dark, services, showBlockSource, selecting);
   syntaxTree(state).iterate({
     enter: (node) => builder.enter(node),
   });
@@ -678,7 +718,7 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
         focused: false,
         engaged: false,
         dark,
-        ...build(state, false, dark, services, false),
+        ...build(state, false, dark, services, false, false),
       };
     },
     update(value, transaction) {
@@ -700,13 +740,15 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
         }
       }
       showBlockSource &&= allowed;
-      const revealing = focused && engaged && allowed;
+      const selecting = focused && engaged;
+      const revealing = selecting && allowed;
       const unchanged =
         revealing === value.revealing &&
+        selecting === (value.focused && value.engaged) &&
         showBlockSource === (value.open !== null) &&
         isDark === value.dark &&
         !transaction.docChanged &&
-        (!revealing || transaction.selection === undefined) &&
+        (!selecting || transaction.selection === undefined) &&
         syntaxTree(transaction.state) === syntaxTree(transaction.startState);
       if (unchanged) {
         return focused === value.focused && engaged === value.engaged
@@ -718,7 +760,7 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
         focused,
         engaged,
         dark: isDark,
-        ...build(transaction.state, revealing, isDark, services, showBlockSource),
+        ...build(transaction.state, revealing, isDark, services, showBlockSource, selecting),
       };
     },
     provide: (self) => [
@@ -757,13 +799,14 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
   });
 
   /** The closed block the cursor is at, which is what the block keys act on. */
-  const blockAtCursor = (view: EditorView): Extent | null => {
-    const value = view.state.field(field);
-    const { main } = view.state.selection;
+  const blockAt = (state: EditorState): Extent | null => {
+    const value = state.field(field);
+    const { main } = state.selection;
     return value.focused && value.engaged && main.empty
       ? closedBlockAt(value.closedBlocks, main.head)
       : null;
   };
+  const blockAtCursor = (view: EditorView): Extent | null => blockAt(view.state);
   const showSource = (view: EditorView, cursor: number): boolean => {
     view.dispatch({
       selection: { anchor: cursor },
@@ -827,21 +870,24 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
     });
     return true;
   };
+  const openAtCursor = (view: EditorView): boolean => {
+    const block = blockAtCursor(view);
+    if (block === null) {
+      return false;
+    }
+    // In a fenced block the cursor goes to the first line of the content.
+    const first = view.state.doc.lineAt(block.from);
+    const fenced = /^\s*(?:`{3,}|~{3,}|\$\$\s*$)/.test(first.text);
+    return showSource(view, fenced ? Math.min(first.to + 1, block.to) : block.from);
+  };
+  const control = blockControl.of({
+    selected: blockAt,
+    open: (view) => view.state.facet(revealMarkup) && openAtCursor(view),
+    move: moveVertically,
+  });
   const blockKeys = Prec.high(
     keymap.of([
-      {
-        key: 'Enter',
-        run(view) {
-          const block = blockAtCursor(view);
-          if (block === null) {
-            return false;
-          }
-          // In a fenced block the cursor goes to the first line of the content.
-          const first = view.state.doc.lineAt(block.from);
-          const fenced = /^\s*(?:`{3,}|~{3,}|\$\$\s*$)/.test(first.text);
-          return showSource(view, fenced ? Math.min(first.to + 1, block.to) : block.from);
-        },
-      },
+      { key: 'Enter', run: openAtCursor },
       {
         // Deleting at a block would take all of it away at once, unseen.
         key: 'Backspace',
@@ -881,5 +927,5 @@ export function livePreview(services: PreviewServices, dark: boolean): Extension
       { key: 'ArrowLeft', run: (view) => leave(view, false, false) },
     ]),
   );
-  return [field, followFocus, followEngagement, blockKeys];
+  return [field, followFocus, followEngagement, blockKeys, control];
 }

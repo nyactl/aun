@@ -1,5 +1,7 @@
+import { cursorDocEnd, cursorDocStart, cursorLineDown, cursorLineUp } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
-import type { EditorState, Extension } from '@codemirror/state';
+import { openSearchPanel } from '@codemirror/search';
+import { EditorState, Prec, type Extension } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -9,13 +11,17 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import { formatShortcut } from '../../core/commands';
-import { neverRevealMarkup } from '../../core/markdown/live-preview';
+import { moveOverBlocks, neverRevealMarkup, selectedBlock } from '../../core/markdown/live-preview';
+import { goToBlock, goToHeading, keySequences, moveHalfPage } from '../../core/markdown/navigation';
 import type { ModuleFactory } from '../../core/modules/module';
 import type { HiddenStatusBar } from '../../core/shell/shell';
 import manifest from './manifest';
 import './reading-mode.css';
 
 const defaultLineWidthCharacters = 60;
+
+/** The command that shows a block full screen, where a module of the build offers it. */
+const fullScreenCommand = 'diagram-viewer.open';
 
 const activeLine = Decoration.line({ class: 'aun-focus-active' });
 
@@ -73,7 +79,55 @@ const readingMode: ModuleFactory = (context) => {
       ? context.options.lineWidthCharacters
       : defaultLineWidthCharacters;
   let statusBar: HiddenStatusBar | null = null;
+
+  const rendererFor = (language: string): string | null => context.rendering.rendererFor(language);
+  const commandOffered = (wanted: string): boolean =>
+    context.commands.list().some(({ identifier }) => identifier === wanted);
+  /** A block shows no source in reading mode, so both keys for a block show it full screen. */
+  const showFullScreen = (view: EditorView): void => {
+    if (selectedBlock(view.state) !== null && commandOffered(fullScreenCommand)) {
+      void context.commands.run(fullScreenCommand);
+    }
+  };
+  /**
+   * The keys of Vim that move through a text. Reading mode has them without
+   * the Vim mode; what is typed then changes nothing, so no key is a letter
+   * in one place and a movement in another.
+   */
+  const navigationKeys: Extension = [
+    Prec.highest(
+      keySequences({
+        j: (view) => moveOverBlocks(view, true) || cursorLineDown(view),
+        k: (view) => moveOverBlocks(view, false) || cursorLineUp(view),
+        'Ctrl-d': (view) => {
+          moveHalfPage(view, true);
+        },
+        'Ctrl-u': (view) => {
+          moveHalfPage(view, false);
+        },
+        'g g': cursorDocStart,
+        G: cursorDocEnd,
+        '] ]': (view) => {
+          goToHeading(view, true);
+        },
+        '[ [': (view) => {
+          goToHeading(view, false);
+        },
+        '] d': (view) => {
+          goToBlock(view, rendererFor, true);
+        },
+        '[ d': (view) => {
+          goToBlock(view, rendererFor, false);
+        },
+        Enter: showFullScreen,
+        f: showFullScreen,
+        '/': openSearchPanel,
+      }),
+    ),
+    EditorState.readOnly.of(true),
+  ];
   const reading: Extension = [
+    context.options.navigationKeys === false ? [] : navigationKeys,
     EditorView.editorAttributes.of({
       class: 'aun-reading-mode',
       // The core's style sheet sets the column's width from this property.
@@ -118,6 +172,13 @@ const readingMode: ModuleFactory = (context) => {
   leave.textContent = 'Leave reading mode';
   leave.title = `Leave reading mode (${shortcut})`;
   const leaveItem = context.shell.addStatusItem('left', 5).element;
+  const keysShortcut = context.commands
+    .list()
+    .find(({ identifier }) => identifier === 'navigation.keys')?.shortcut;
+  const keysHint =
+    context.options.navigationKeys === false
+      ? ''
+      : ` j, k and the other keys of Vim move through the text${keysShortcut === undefined ? '' : `; ${formatShortcut(keysShortcut)} lists them`}.`;
 
   const toggleReading = (): void => {
     if (switchReading()) {
@@ -125,7 +186,7 @@ const readingMode: ModuleFactory = (context) => {
       leaveItem.append(leave);
       context.shell.notify(
         'information',
-        `Reading mode. ${shortcut}, Escape or the bottom edge of the window lead back.`,
+        `Reading mode. ${shortcut}, Escape or the bottom edge of the window lead back.${keysHint}`,
       );
     } else {
       statusBar?.restore();

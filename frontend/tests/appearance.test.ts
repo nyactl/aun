@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addAppearanceControls, themeLabels } from '../src/core/appearance-controls';
-import { formatShortcut, shortcutKeys, shortcutMatches } from '../src/core/commands';
+import {
+  CommandRegistry,
+  formatShortcut,
+  shortcutKeys,
+  shortcutMatches,
+} from '../src/core/commands';
 import { readPreference, writePreference } from '../src/core/preferences';
 import { createShell } from '../src/core/shell/shell';
 import { Theme, nextThemeMode } from '../src/core/theme';
@@ -213,5 +218,19 @@ describe('shortcuts with the plus and the minus key', () => {
     expect(shortcutKeys('Alt-0').at(-1)).toBe('0');
     expect(shortcutKeys('Alt-b').at(-1)).toBe('B');
     expect(['↩', 'Enter']).toContain(shortcutKeys('Alt-Enter').at(-1));
+  });
+
+  it('are not there for a command without a shortcut', () => {
+    expect(shortcutKeys('')).toEqual([]);
+    expect(shortcutMatches('', key('KeyA', 'a'))).toBe(false);
+    const registry = new CommandRegistry(() => undefined);
+    const run = (): void => undefined;
+    registry.register({ identifier: 'one', title: 'One', shortcut: '', vimKeys: ']]', run });
+    registry.register({ identifier: 'two', title: 'Two', shortcut: '', run });
+    expect(registry.list().map(({ identifier }) => identifier)).toEqual(['one', 'two']);
+    registry.register({ identifier: 'three', title: 'Three', shortcut: 'Alt-x', run });
+    expect(() =>
+      registry.register({ identifier: 'four', title: 'Four', shortcut: 'Alt-x', run }),
+    ).toThrow('share the shortcut');
   });
 });
