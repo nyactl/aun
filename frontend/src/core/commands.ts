@@ -25,7 +25,8 @@ export interface CommandDeclaration {
   /**
    * Where the shortcut applies, for a command that only makes sense in one
    * place. Such a shortcut is not a key of the whole page: the module binds
-   * it there itself, and other places may use the same keys.
+   * it there itself, on an element marked with `data-commands-within`. Other
+   * places may use the same keys; inside that element they mean this command.
    */
   readonly within?: 'table';
 }
@@ -178,6 +179,19 @@ export class CommandRegistry {
 
   /** Runs the command bound to the key event, if any. */
   handleKey(event: KeyboardEvent): boolean {
+    // Inside a place with keys of its own, those keys go first: the module there runs them.
+    const place =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-commands-within]')?.dataset.commandsWithin
+        : undefined;
+    if (
+      place !== undefined &&
+      this.list().some(
+        (command) => command.within === place && shortcutMatches(command.shortcut, event),
+      )
+    ) {
+      return false;
+    }
     for (const command of this.commands.values()) {
       if (command.within === undefined && shortcutMatches(command.shortcut, event)) {
         void this.run(command.identifier);

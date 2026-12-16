@@ -254,11 +254,14 @@ const diagramViewer: ModuleFactory = (context) => {
         resizes.disconnect();
         removeListener();
         // The cursor goes to the block that was in view last, so the page shows where it is.
+        // It is set also when it is there already: the page only frames the
+        // block once it has heard that the keyboard is back in the document.
         const block = blocks[index];
         const cursor = view.state.selection.main.head;
-        if (block !== undefined && (cursor < block.from || cursor > block.to)) {
+        if (block !== undefined) {
+          view.focus();
           view.dispatch({
-            selection: { anchor: block.from },
+            selection: { anchor: cursor < block.from || cursor > block.to ? block.from : cursor },
             scrollIntoView: true,
             userEvent: 'select',
           });

@@ -254,6 +254,17 @@ describe('shortcuts with the plus and the minus key', () => {
     // The page only runs the command that is not bound to a place.
     expect(registry.handleKey(key('KeyX', '≈'))).toBe(true);
     expect(ran).toEqual(['everywhere']);
+
+    // Inside the place, the key is left to the module that binds it there.
+    const place = document.createElement('div');
+    place.dataset.commandsWithin = 'table';
+    const field = place.appendChild(document.createElement('textarea'));
+    document.body.append(place);
+    const inside = new KeyboardEvent('keydown', { code: 'KeyX', key: '≈', altKey: true });
+    Object.defineProperty(inside, 'target', { value: field });
+    expect(registry.handleKey(inside)).toBe(false);
+    expect(ran).toEqual(['everywhere']);
+    place.remove();
   });
 
   it('name the arrow keys and the keys of the punctuation', () => {

@@ -61,13 +61,13 @@ Files that are not Markdown open as plain text with syntax highlighting.
 
 A click into a cell, or `Enter` at a table, puts the keyboard into the cell. The cell that is typed in shows its Markdown, the others show what it makes. Every change is written into the source at once, and only the table changes there: its columns are padded again, its pipes at the edges and the colons of its alignment stay as they were, and a pipe typed into a cell is written `\|`. Undo and an attached Neovim see such a change like any other.
 
-- `Tab` and `Shift-Tab` go to the next and the previous cell; `Tab` in the last cell adds a row. `Enter` goes down, and adds a row below the last one. `Shift-Enter` breaks the line inside the cell (written `<br>`). The arrow keys go to the neighbouring cell from the edge of the text. `Escape` goes back to the document.
+- `Tab` and `Shift-Tab` go to the next and the previous cell; `Tab` in the last cell adds a row. `Enter` goes down, and from the last row on to the line after the table. `Shift-Enter` breaks the line inside the cell (written `<br>`). The arrow keys go to the neighbouring cell from the edge of the text. `Escape` goes back to the document.
 - With the Vim mode a click or `Enter` stands on a cell without typing: `h` `j` `k` `l` move, `i` and `a` type at the start and the end of the cell, `o` and `O` add a row below and above, `u` undoes, `Escape` stops typing and then leaves the table.
 - The buttons above the table and the menu of a cell (right click) insert, move and delete the row or the column of the cursor, align the column, and sort the rows by it: numbers by their value, and the other way round the second time. The keys are in the menu and in the table below.
 - Rows copied from a spreadsheet, or lines of comma-separated values, are pasted into the cells from the cursor on; the table grows by the rows and columns they need.
 - "Source" above the table shows its source, as `Enter` does for a diagram.
 - A table is centred on the text, like a diagram or a formula. It may be wider than the text: then it grows to both sides, up to 24 pixels from the edges of the window; wider than that, it scrolls sideways inside its block from its left edge, and its columns keep their width. "Fit" above the table keeps that table as wide as the text, "Expand" lets it grow again. `full_width = false` makes "Fit" the default.
-- "Insert a table" (`Alt-Shift-t`) asks for the number of rows and columns and starts in the first cell.
+- "Insert a table" (`Alt-Shift-t`) asks for the number of rows, the header among them, and of columns. The columns are named "Column 1" and so on, and the first name is selected to be typed over.
 
 ### The full-screen viewer
 
@@ -128,17 +128,17 @@ Every action is a command with a shortcut. `Mod` is Command on macOS and Control
 | `Alt-Shift-e` | Show the source of the table at the cursor                                     | table-editing      |
 | `Alt-Shift-w` | Let the table at the cursor use the width of the window, or fit it to the text | table-editing      |
 
-These keys apply while the keyboard is in a table. `Comma` and `Period` are the keys that also have `<` and `>` on a keyboard with the United States layout.
+These keys apply while the keyboard is in a table; `Alt-Shift-c` means the column there, not the code block. `Comma` and `Period` are the keys that also have `<` and `>` on a keyboard with the United States layout.
 
 | Shortcut                                      | Command                              |
 | --------------------------------------------- | ------------------------------------ |
-| `Alt-Shift-b`, `Alt-Shift-Enter`              | Insert a row above, below            |
+| `Alt-Shift-Enter`, `Alt-Shift-b`              | Insert a row above, below            |
 | `Alt-Shift-ArrowUp`, `Alt-Shift-ArrowDown`    | Move the row up, down                |
 | `Alt-Shift-Backspace`                         | Delete the row                       |
 | `Alt-Shift-Comma`, `Alt-Shift-Period`         | Insert a column to the left, right   |
 | `Alt-Shift-ArrowLeft`, `Alt-Shift-ArrowRight` | Move the column to the left, right   |
 | `Alt-Shift-x`                                 | Delete the column                    |
-| `Alt-Shift-l`, `Alt-Shift-m`, `Alt-Shift-r`   | Align the column left, centre, right |
+| `Alt-Shift-l`, `Alt-Shift-c`, `Alt-Shift-r`   | Align the column left, centre, right |
 | `Alt-Shift-s`                                 | Sort the rows by the column          |
 
 In reading mode, and in the normal mode of the Vim mode, these keys move through the document. They are plain keys, so they exist only there and never get in the way of typing. The palette lists them beside the commands, and `Alt-k` shows them all.

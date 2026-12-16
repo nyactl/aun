@@ -107,6 +107,18 @@ test('moves between the cells with the keyboard', async ({ page, workspace }) =>
   await page.keyboard.press('Tab');
   await expect(cell(page, 'apple').locator('br')).toHaveCount(1);
 
+  // Enter in the last row goes on to the line after the table.
+  await cell(page, 'banana').click();
+  await page.keyboard.press('Enter');
+  await expect(field(page)).toHaveCount(0);
+  await expect(page.locator('.cm-content')).toBeFocused();
+  await expect(table(page).locator('tbody tr')).toHaveCount(2);
+  await page.keyboard.type('after the table');
+  expect(await editorText(page)).toContain(
+    '| a \\| b            |\nafter the table\nText after it.',
+  );
+  await page.keyboard.press('ControlOrMeta+z');
+
   // Tab in the last cell adds a row.
   await cell(page, 'a | b').click();
   await page.keyboard.press('Tab');
@@ -172,10 +184,15 @@ test('changes rows and columns from the toolbar, the menu of a cell and the keyb
   ]);
   // The alignment went with its column.
   expect(await editorText(page)).toContain('| ----: | :----- | ');
-  await page.keyboard.press('Alt+Shift+Enter');
+  await page.keyboard.press('Alt+Shift+b');
   await page.keyboard.type('date');
+  expect((await rows())[2]).toBe(',date,');
+  await page.keyboard.press('Alt+Shift+Enter');
+  await page.keyboard.type('elder');
+  expect((await rows()).slice(1, 4)).toEqual([',cherry,', ',elder,', ',date,']);
   await page.keyboard.press('Alt+Shift+Backspace');
-  expect((await rows()).join(';')).not.toContain('date');
+  await page.keyboard.press('Alt+Shift+Backspace');
+  expect((await rows()).join(';')).not.toMatch(/date|elder/);
 
   // The menu of a cell has everything.
   await cell(page, '10').click({ button: 'right' });
@@ -189,8 +206,8 @@ test('changes rows and columns from the toolbar, the menu of a cell and the keyb
   await expect(menu).toHaveCount(0);
   await expect(field(page)).toBeFocused();
 
-  await toolbar.getByRole('button', { name: 'Column' }).click();
-  await menu.getByRole('menuitem', { name: 'Centre' }).click();
+  // In a table the keys of the column win over those the page has for the same keys.
+  await page.keyboard.press('Alt+Shift+c');
   expect(await editorText(page)).toContain('| :---: | :----- | ');
   await expect(table(page).locator('td:has(textarea)')).toHaveCSS('text-align', 'center');
   await expect(field(page)).toHaveCSS('text-align', 'center');
@@ -242,7 +259,7 @@ test('undoes and redoes a change of a table like any other', async ({ page, work
   await cell(page, 'banana').click();
   await page.keyboard.type('s');
   expect(await editorText(page)).toContain('| bananas |');
-  await page.keyboard.press('Alt+Shift+Enter');
+  await page.keyboard.press('Alt+Shift+b');
   await expect(table(page).locator('tbody tr')).toHaveCount(3);
 
   await page.keyboard.press('ControlOrMeta+z');
@@ -404,24 +421,25 @@ test('inserts a table of a chosen size and starts in its first cell', async ({
   await page.locator('.cm-line', { hasText: 'First line.' }).click();
   await runFromPalette(page, 'Insert a table');
   const dialog = page.getByRole('dialog', { name: 'Insert a table' });
-  await expect(dialog.getByLabel('Rows below the header')).toBeFocused();
-  await dialog.getByLabel('Rows below the header').fill('2');
+  await expect(dialog.getByLabel('Rows, with the header')).toBeFocused();
+  await dialog.getByLabel('Rows, with the header').fill('2');
   await dialog.getByLabel('Columns').fill('2');
   await page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
 
   await expect(field(page)).toBeFocused();
+  await expect(field(page)).toHaveValue('Column 1');
+  // The name is selected, so typing replaces it.
   await page.keyboard.type('Key');
   await page.keyboard.press('Tab');
-  await page.keyboard.type('Value');
+  await expect(field(page)).toHaveValue('Column 2');
   expect(await editorText(page)).toBe(
     [
       'First line.',
       '',
-      '| Key | Value |',
-      '| --- | ----- |',
-      '|     |       |',
-      '|     |       |',
+      '| Key | Column 2 |',
+      '| --- | -------- |',
+      '|     |          |',
       '',
       'Second line.',
       '',

@@ -40,7 +40,7 @@ const tableKeys: KeyGroup = {
   title: 'In a table',
   keys: [
     ['Tab  Shift-Tab', 'The next, the previous cell; Tab in the last cell adds a row'],
-    ['Enter', 'The cell below; in the last row, a new row'],
+    ['Enter', 'The cell below; from the last row, on to the line after the table'],
     ['Shift-Enter', 'A line break inside the cell'],
     ['←  →  ↑  ↓', 'The cell beside, above or below, from the edge of the text'],
     ['Escape', 'Back to the document'],

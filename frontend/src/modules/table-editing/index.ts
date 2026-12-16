@@ -18,7 +18,7 @@ import {
   cellText,
   deleteColumn,
   deleteRow,
-  emptyTable,
+  newTable,
   fillCells,
   formatTable,
   insertColumn,
@@ -224,6 +224,7 @@ class Tables {
       return wrapper;
     }
     wrapper.classList.add(editableClass);
+    wrapper.dataset.commandsWithin = 'table';
     scroller.append(document.createElement('table'));
     const toolbar = this.toolbar(wrapper);
     const frame = document.createElement('div');
@@ -321,7 +322,7 @@ class Tables {
   }
 
   /** Moves the keyboard into the table that starts at the position. */
-  enter(position: number, at: 'start' | 'end'): boolean {
+  enter(position: number, at: 'start' | 'end', caret: 'end' | 'all' = 'end'): boolean {
     const wrapper = this.wrapperAt(position);
     const element = wrapper?.querySelector('table');
     if (
@@ -335,7 +336,7 @@ class Tables {
     }
     const row = at === 'start' ? 0 : element.rows.length - 1;
     const column = at === 'start' ? 0 : (element.rows[row]?.cells.length ?? 1) - 1;
-    this.place(wrapper, row, column, !this.modal);
+    this.place(wrapper, row, column, !this.modal, caret);
     return true;
   }
 
@@ -583,7 +584,7 @@ class Tables {
     row: number,
     column: number,
     editing: boolean,
-    caret: 'start' | 'end' = 'end',
+    caret: 'start' | 'end' | 'all' = 'end',
   ): void {
     this.release();
     const cell = this.cellAt(wrapper, row, column);
@@ -609,7 +610,7 @@ class Tables {
       cell.replaceChildren(holder);
       field.focus();
       const end = caret === 'start' ? 0 : field.value.length;
-      field.setSelectionRange(end, end);
+      field.setSelectionRange(caret === 'all' ? 0 : end, end);
     } else {
       cell.classList.add(selectedClass);
       cell.tabIndex = -1;
@@ -622,6 +623,20 @@ class Tables {
   private leave(): void {
     this.release();
     this.view.focus();
+  }
+
+  /** Gives the keyboard back to the document, with the cursor on the line after the table. */
+  private leaveBelow(wrapper: HTMLElement): void {
+    const range = tableRange(this.view.state, this.view.posAtDOM(wrapper));
+    this.release();
+    this.view.focus();
+    if (range !== null) {
+      this.view.dispatch({
+        selection: { anchor: Math.min(range.to + 1, this.view.state.doc.length) },
+        scrollIntoView: true,
+        userEvent: 'select',
+      });
+    }
   }
 
   private showSource(wrapper: HTMLElement): void {
@@ -783,7 +798,7 @@ class Tables {
           return false;
         }
         if (!this.step(active, 1, 0)) {
-          this.change((table, _, column) => insertRow(table, table.rows.length, column));
+          this.leaveBelow(active.wrapper);
         }
         return true;
       case 'Escape':
@@ -966,7 +981,7 @@ class Tables {
       form.append(line);
       return input;
     };
-    const rows = number('Rows below the header', 'rows', 3, 100);
+    const rows = number('Rows, with the header', 'rows', 3, 100);
     const columns = number('Columns', 'columns', 3, 20);
     const insert = document.createElement('button');
     insert.type = 'submit';
@@ -976,14 +991,14 @@ class Tables {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       overlay.close();
-      this.insertTable(rows.valueAsNumber + 1, columns.valueAsNumber);
+      this.insertTable(rows.valueAsNumber, columns.valueAsNumber);
     });
     overlay.element.append(form);
     rows.focus();
     rows.select();
   }
 
-  /** Puts an empty table below the line of the cursor, as a block of its own. */
+  /** Puts a table with named columns below the line of the cursor, as a block of its own. */
   private insertTable(rows: number, columns: number): void {
     const { state } = this.view;
     const line = state.doc.lineAt(state.selection.main.head);
@@ -996,7 +1011,7 @@ class Tables {
     this.view.dispatch({
       changes: {
         from: line.to,
-        insert: `${before}${formatTable(emptyTable(rows, columns))}${after}`,
+        insert: `${before}${formatTable(newTable(rows, columns))}${after}`,
       },
       selection: { anchor: from },
       effects: openBlock.of(false),
@@ -1006,7 +1021,7 @@ class Tables {
     this.view.focus();
     // The table is on the page once the editor has drawn the change.
     requestAnimationFrame(() => {
-      this.enter(from, 'start');
+      this.enter(from, 'start', 'all');
     });
   }
 }

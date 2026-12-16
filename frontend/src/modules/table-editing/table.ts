@@ -204,10 +204,12 @@ export function formatTable(table: Table): string {
     .join('\n');
 }
 
-/** An empty table with a header and `rows - 1` rows below it. */
-export function emptyTable(rows: number, columns: number): Table {
+/** A table of `rows` rows, the header among them, whose columns are named "Column 1" and so on. */
+export function newTable(rows: number, columns: number): Table {
   return {
-    rows: Array.from({ length: rows }, () => Array.from({ length: columns }, () => '')),
+    rows: Array.from({ length: rows }, (_, row) =>
+      Array.from({ length: columns }, (__, column) => (row === 0 ? `Column ${column + 1}` : '')),
+    ),
     alignments: Array.from({ length: columns }, () => 'none'),
     style: { leadingPipe: true, trailingPipe: true, indentation: '' },
   };

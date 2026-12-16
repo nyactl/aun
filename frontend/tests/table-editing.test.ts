@@ -7,7 +7,7 @@ import {
   deleteColumn,
   deleteRow,
   displayWidth,
-  emptyTable,
+  newTable,
   fillCells,
   formatTable,
   insertColumn,
@@ -132,9 +132,9 @@ describe('formatTable', () => {
     expect(formatTable(read('| a |\n  | - |\n  | 1 |'))).toBe('| a   |\n  | --- |\n  | 1   |');
   });
 
-  it('writes an empty table', () => {
-    expect(formatTable(emptyTable(2, 2))).toBe(
-      ['|     |     |', '| --- | --- |', '|     |     |'].join('\n'),
+  it('writes a new table with named columns', () => {
+    expect(formatTable(newTable(2, 2))).toBe(
+      ['| Column 1 | Column 2 |', '| -------- | -------- |', '|          |          |'].join('\n'),
     );
   });
 });
