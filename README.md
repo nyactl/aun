@@ -5,6 +5,9 @@ aun opens a Markdown or other text file in the browser, shows it rendered, and l
 - Live preview in the style of GitHub: the markup of the line under the cursor is shown, everything else is rendered.
 - Made for reading: a line of about 72 characters, a font size and a font of your choice, and a theme that follows the system or stays light or dark. Diagrams, mathematics and code are drawn in the colours of the theme.
 - Diagrams and mathematics offline: mermaid, PlantUML, Graphviz and KaTeX are in the binary. Other diagram languages go through a Kroki or PlantUML server.
+- A full-screen viewer for diagrams, formulas and tables: zoom and move with the mouse or the keyboard, go from one to the next, save a diagram as SVG or PNG.
+- Tables are edited where they are shown: type in a cell, and a row, a column, an alignment or a sorted column is a key or a menu away. The source is written back with padded columns, and you never line up a pipe.
+- The keys of Vim for moving around, in reading mode and in the normal mode of the Vim mode.
 - Renderer versions are yours to choose: bundled, a downloaded version, a content delivery network or a server, per renderer.
 - Neovim: live buffer contents without saving, cursor and scroll in step both ways, edits from the page land in the buffer as line patches with a three-way merge, and undo goes through Neovim's history.
 - `aun check` renders every diagram of files or folders in headless Chrome and reports failures as `file:line`, for git hooks and continuous integration.
@@ -44,13 +47,41 @@ aun version
 
 A Markdown file is shown rendered. The markup of a line shows while the cursor is in it, once a key was pressed or the document was clicked; the marks of headings, quotes and tasks hang in the margin, so the text of a line never moves. A click on the file name in the status bar copies its path.
 
-- Tables, diagrams and formulas: the cursor moves over each as one unit. `Enter` or a click shows the source, `Escape` or leaving it shows the picture again.
+- Diagrams and formulas: the cursor moves over each as one unit. `Enter` or a click shows the source, `Escape` or leaving it shows the picture again. A diagram that is too wide is scaled down, and scrolls sideways once its text would get too small.
+- Tables: the cursor moves over a table as one unit as well. `Enter` or a click goes into its cells; see [Tables](#tables).
+- Every diagram, formula block and table has a "Full screen" button while the pointer is over it or the cursor is at it; see [The full-screen viewer](#the-full-screen-viewer).
 - Code blocks: the fences are hidden while the cursor is outside the block, the language stands beside the Copy button, and a block with long lines grows into the room beside the text before its lines wrap.
 - Footnotes: references show as numbers in the order of their first appearance; the label shows where the cursor is.
-- Reading mode (`Alt-r`): a serif font, lines of 60 characters, no markup wherever the cursor is, and no status bar. The text can still be edited. `Alt-r` again, `Escape` or the pointer at the bottom edge of the window bring the status bar back, with a "Leave reading mode" button in it.
+- Reading mode (`Alt-r`): a serif font, lines of 60 characters, no markup wherever the cursor is, and no status bar. The text is not changed there: the keys move through it as in Vim (see [Keys](#keys)), and `Enter` shows the block at the cursor full screen. With `navigation_keys = false` the keys type as usual. `Alt-r` again, `Escape` or the pointer at the bottom edge of the window bring the status bar back, with a "Leave reading mode" button in it.
 - The buttons at the right end of the status bar open the command palette and the outline, change the font size and the theme, and show whitespace.
 
 Files that are not Markdown open as plain text with syntax highlighting.
+
+### Tables
+
+A click into a cell, or `Enter` at a table, puts the keyboard into the cell. The cell that is typed in shows its Markdown, the others show what it makes. Every change is written into the source at once, and only the table changes there: its columns are padded again, its pipes at the edges and the colons of its alignment stay as they were, and a pipe typed into a cell is written `\|`. Undo and an attached Neovim see such a change like any other.
+
+- `Tab` and `Shift-Tab` go to the next and the previous cell; `Tab` in the last cell adds a row. `Enter` goes down, and adds a row below the last one. `Shift-Enter` breaks the line inside the cell (written `<br>`). The arrow keys go to the neighbouring cell from the edge of the text. `Escape` goes back to the document.
+- With the Vim mode a click or `Enter` stands on a cell without typing: `h` `j` `k` `l` move, `i` and `a` type at the start and the end of the cell, `o` and `O` add a row below and above, `u` undoes, `Escape` stops typing and then leaves the table.
+- The buttons above the table and the menu of a cell (right click) insert, move and delete the row or the column of the cursor, align the column, and sort the rows by it: numbers by their value, and the other way round the second time. The keys are in the menu and in the table below.
+- Rows copied from a spreadsheet, or lines of comma-separated values, are pasted into the cells from the cursor on; the table grows by the rows and columns they need.
+- "Source" above the table shows its source, as `Enter` does for a diagram.
+- A table may be wider than the text. It starts where the text does and grows up to 24 pixels from the edges of the window; wider than that, it scrolls sideways inside its block, and its columns keep their width. "Fit" above the table keeps that table as wide as the text, "Expand" lets it grow again. `full_width = false` makes "Fit" the default.
+- "Insert a table" (`Alt-Shift-t`) asks for the number of rows and columns and starts in the first cell.
+
+### The full-screen viewer
+
+"Full screen" on a block, `Alt-Enter`, or `f` in reading mode and in the normal mode of the Vim mode show the diagram, the formula or the table at the cursor over the whole window, fitted to it and drawn in the colours of the theme. A diagram stays sharp at every size.
+
+| Key                               | What it does                                 |
+| --------------------------------- | -------------------------------------------- |
+| wheel, pinch, `+` `-`             | Zoom, around the pointer or the middle       |
+| `0`, `1`                          | Fit to the window, actual size               |
+| drag, arrow keys, `h` `j` `k` `l` | Move                                         |
+| `n`, `p`                          | The next, the previous block of the document |
+| `q`, `Escape`                     | Close; the cursor is at the block shown last |
+
+The toolbar has the same as buttons, and "Copy SVG", "Save SVG" and "Save PNG" for a diagram. The PNG has twice the size of the diagram and the background of the page; the SVG has none. The picture follows the theme and the document while the viewer is open.
 
 `aun check` prints one line per failing block and a summary:
 
@@ -63,34 +94,67 @@ aun check: 1 of 17 blocks in 5 files failed
 
 Every action is a command with a shortcut. `Mod` is Command on macOS and Control elsewhere. `Plus` and `Minus` are the keys beside the digits (on a keyboard with the United States layout, plus is on the `=` key) or on the number pad.
 
-| Shortcut      | Command                                                 | Module             |
-| ------------- | ------------------------------------------------------- | ------------------ |
-| `Mod-Shift-p` | Show all commands                                       | command-palette    |
-| `Mod-s`       | Save                                                    | core               |
-| `Alt-b`       | Go to the message above the document                    | core               |
-| `Mod-z`       | Undo                                                    | core               |
-| `Mod-Shift-z` | Redo                                                    | core               |
-| `Alt-t`       | Switch the theme: auto, light, dark                     | core               |
-| `Alt-Plus`    | Increase the font size                                  | core               |
-| `Alt-Minus`   | Decrease the font size                                  | core               |
-| `Alt-0`       | Reset the font size                                     | core               |
-| `Mod-Enter`   | Toggle the task on the current line                     | task-toggle        |
-| `Alt-o`       | Toggle the outline                                      | outline            |
-| `Alt-z`       | Fold or unfold the section at the cursor                | outline            |
-| `Alt-Shift-z` | Fold all sections                                       | outline            |
-| `Alt-Shift-u` | Unfold all sections                                     | outline            |
-| `Alt-a`       | Fold or unfold the alert at the cursor                  | alert-folding      |
-| `Alt-Shift-a` | Fold all alerts                                         | alert-folding      |
-| `Alt-d`       | Compare with a git revision                             | diff-view          |
-| `Alt-Shift-d` | Compare with the file on disk                           | diff-view          |
-| `Alt-Shift-o` | Compare with the other side of a conflict               | diff-view          |
-| `Alt-v`       | Compare renderer versions for the diagram at the cursor | version-comparison |
-| `Alt-w`       | Toggle whitespace display                               | whitespace         |
-| `Alt-c`       | Go to the next suspicious character                     | character-checks   |
-| `Alt-Shift-c` | Copy the code block at the cursor                       | code-blocks        |
-| `Alt-r`       | Toggle reading mode                                     | reading-mode       |
-| `Alt-f`       | Toggle focus mode                                       | reading-mode       |
-| `Alt-m`       | Toggle Vim key bindings                                 | vim-mode           |
+| Shortcut      | Command                                                                        | Module             |
+| ------------- | ------------------------------------------------------------------------------ | ------------------ |
+| `Mod-Shift-p` | Show all commands                                                              | command-palette    |
+| `Mod-s`       | Save                                                                           | core               |
+| `Alt-b`       | Go to the message above the document                                           | core               |
+| `Mod-z`       | Undo                                                                           | core               |
+| `Mod-Shift-z` | Redo                                                                           | core               |
+| `Alt-t`       | Switch the theme: auto, light, dark                                            | core               |
+| `Alt-Plus`    | Increase the font size                                                         | core               |
+| `Alt-Minus`   | Decrease the font size                                                         | core               |
+| `Alt-0`       | Reset the font size                                                            | core               |
+| `Mod-Enter`   | Toggle the task on the current line                                            | task-toggle        |
+| `Alt-o`       | Toggle the outline                                                             | outline            |
+| `Alt-z`       | Fold or unfold the section at the cursor                                       | outline            |
+| `Alt-Shift-z` | Fold all sections                                                              | outline            |
+| `Alt-Shift-u` | Unfold all sections                                                            | outline            |
+| `Alt-a`       | Fold or unfold the alert at the cursor                                         | alert-folding      |
+| `Alt-Shift-a` | Fold all alerts                                                                | alert-folding      |
+| `Alt-d`       | Compare with a git revision                                                    | diff-view          |
+| `Alt-Shift-d` | Compare with the file on disk                                                  | diff-view          |
+| `Alt-Shift-o` | Compare with the other side of a conflict                                      | diff-view          |
+| `Alt-v`       | Compare renderer versions for the diagram at the cursor                        | version-comparison |
+| `Alt-w`       | Toggle whitespace display                                                      | whitespace         |
+| `Alt-c`       | Go to the next suspicious character                                            | character-checks   |
+| `Alt-Shift-c` | Copy the code block at the cursor                                              | code-blocks        |
+| `Alt-r`       | Toggle reading mode                                                            | reading-mode       |
+| `Alt-f`       | Toggle focus mode                                                              | reading-mode       |
+| `Alt-m`       | Toggle Vim key bindings                                                        | vim-mode           |
+| `Alt-Enter`   | Show the diagram at the cursor full screen                                     | diagram-viewer     |
+| `Alt-k`       | Show the keys of reading mode, Vim mode, the viewer and tables                 | navigation         |
+| `Alt-Shift-t` | Insert a table                                                                 | table-editing      |
+| `Alt-Shift-e` | Show the source of the table at the cursor                                     | table-editing      |
+| `Alt-Shift-w` | Let the table at the cursor use the width of the window, or fit it to the text | table-editing      |
+
+These keys apply while the keyboard is in a table. `Comma` and `Period` are the keys that also have `<` and `>` on a keyboard with the United States layout.
+
+| Shortcut                                      | Command                              |
+| --------------------------------------------- | ------------------------------------ |
+| `Alt-Shift-b`, `Alt-Shift-Enter`              | Insert a row above, below            |
+| `Alt-Shift-ArrowUp`, `Alt-Shift-ArrowDown`    | Move the row up, down                |
+| `Alt-Shift-Backspace`                         | Delete the row                       |
+| `Alt-Shift-Comma`, `Alt-Shift-Period`         | Insert a column to the left, right   |
+| `Alt-Shift-ArrowLeft`, `Alt-Shift-ArrowRight` | Move the column to the left, right   |
+| `Alt-Shift-x`                                 | Delete the column                    |
+| `Alt-Shift-l`, `Alt-Shift-m`, `Alt-Shift-r`   | Align the column left, centre, right |
+| `Alt-Shift-s`                                 | Sort the rows by the column          |
+
+In reading mode, and in the normal mode of the Vim mode, these keys move through the document. They are plain keys, so they exist only there and never get in the way of typing. The palette lists them beside the commands, and `Alt-k` shows them all.
+
+| Keys               | What they do                                                                                                               |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `j`, `k`           | One line down, up; a table, a diagram or a formula is one stop                                                             |
+| `Ctrl-d`, `Ctrl-u` | Half a page down, up                                                                                                       |
+| `gg`, `G`          | To the start, the end of the document                                                                                      |
+| `]]`, `[[`         | To the next, the previous heading                                                                                          |
+| `]d`, `[d`         | To the next, the previous diagram, formula or table                                                                        |
+| `Enter`            | Go into the table at the cursor, or show the source of the diagram or formula; in reading mode, show the block full screen |
+| `f`                | Show the block at the cursor full screen                                                                                   |
+| `/`                | Find                                                                                                                       |
+
+Without reading mode and Vim mode the document has the usual keys of an editor, and the four jumps are commands in the palette.
 
 ## Neovim
 
@@ -254,24 +318,29 @@ Every module has `enabled`. A module that is switched off is never loaded and it
 enabled = false
 ```
 
-| Module                                    | What it does                                                                                                 | Options (default)                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `mermaid`, `plantuml`, `graphviz`, `math` | The browser renderers.                                                                                       |                                                                       |
-| `version-comparison`                      | Draws a diagram with a second renderer version, side by side.                                                | `source` (`"cached"`; or `"cdn"`), `version` (`"latest"`)             |
-| `whitespace`                              | Shows spaces, tabs, trailing whitespace and line endings.                                                    | `visible` (`false`)                                                   |
-| `character-checks`                        | Flags invisible characters, curly quotes in code, mixed line endings, a byte order mark; shows the encoding. |                                                                       |
-| `file-language`                           | Syntax highlighting for files that are not Markdown.                                                         |                                                                       |
-| `code-blocks`                             | Syntax highlighting and a copy button for fenced code blocks.                                                |                                                                       |
-| `task-toggle`                             | Ticks task list checkboxes with a click or a key.                                                            |                                                                       |
-| `alert-folding`                           | Folds alerts (`> [!NOTE]`) down to their title.                                                              | `folded` (`false`)                                                    |
-| `hover-preview`                           | Shows link targets, footnote texts and abbreviations on hover.                                               |                                                                       |
-| `paste-markdown`                          | Pastes rich text and HTML as Markdown.                                                                       |                                                                       |
-| `outline`                                 | Headings in a sidebar, over the document in a narrow window; folds sections.                                 | `visible` (`false`)                                                   |
-| `diff-view`                               | Compares with a git revision, the file on disk or the other side of a conflict; follows the document.        | `layout` (`"side-by-side"`; or `"unified"`)                           |
-| `reading-mode`                            | The page as a reader sees it, without markup and status bar; focus mode dims all but the current block.      | `active` (`false`), `focus` (`false`), `line_width_characters` (`60`) |
-| `vim-mode`                                | Vim key bindings in the page; the mode stands in the status bar.                                             | `active` (`false`)                                                    |
-| `command-palette`                         | Lists and runs every command.                                                                                |                                                                       |
-| `word-count`                              | Word count and reading time in the status bar.                                                               | `words_per_minute` (`200`)                                            |
+| Module                                    | What it does                                                                                                                                | Options (default)                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `mermaid`, `plantuml`, `graphviz`, `math` | The browser renderers.                                                                                                                      |                                                                                                   |
+| `version-comparison`                      | Draws a diagram with a second renderer version, side by side.                                                                               | `source` (`"cached"`; or `"cdn"`), `version` (`"latest"`)                                         |
+| `whitespace`                              | Shows spaces, tabs, trailing whitespace and line endings.                                                                                   | `visible` (`false`)                                                                               |
+| `character-checks`                        | Flags invisible characters, curly quotes in code, mixed line endings, a byte order mark; shows the encoding.                                |                                                                                                   |
+| `file-language`                           | Syntax highlighting for files that are not Markdown.                                                                                        |                                                                                                   |
+| `code-blocks`                             | Syntax highlighting and a copy button for fenced code blocks.                                                                               |                                                                                                   |
+| `diagram-viewer`                          | Shows a diagram, a formula or a table over the whole window, to zoom, move, go through the others and export.                               | `zoom_step_percent` (`25`), `pan_step_pixels` (`80`), `maximum_fit_percent` (`200`)               |
+| `table-editing`                           | Lets a table be edited where it is shown, and inserts tables.                                                                               | `full_width` (`true`)                                                                             |
+| `task-toggle`                             | Ticks task list checkboxes with a click or a key.                                                                                           |                                                                                                   |
+| `alert-folding`                           | Folds alerts (`> [!NOTE]`) down to their title.                                                                                             | `folded` (`false`)                                                                                |
+| `hover-preview`                           | Shows link targets, footnote texts and abbreviations on hover.                                                                              |                                                                                                   |
+| `paste-markdown`                          | Pastes rich text and HTML as Markdown.                                                                                                      |                                                                                                   |
+| `outline`                                 | Headings in a sidebar, over the document in a narrow window; folds sections.                                                                | `visible` (`false`)                                                                               |
+| `navigation`                              | Jumps between headings and blocks; lists the keys of reading mode, Vim mode, the viewer and tables.                                         |                                                                                                   |
+| `diff-view`                               | Compares with a git revision, the file on disk or the other side of a conflict; follows the document.                                       | `layout` (`"side-by-side"`; or `"unified"`)                                                       |
+| `reading-mode`                            | The page as a reader sees it, without markup and status bar, moved through with the keys of Vim; focus mode dims all but the current block. | `active` (`false`), `focus` (`false`), `line_width_characters` (`60`), `navigation_keys` (`true`) |
+| `vim-mode`                                | Vim key bindings in the page; the mode stands in the status bar. Tables, diagrams and formulas are one stop each.                           | `active` (`false`)                                                                                |
+| `command-palette`                         | Lists and runs every command.                                                                                                               |                                                                                                   |
+| `word-count`                              | Word count and reading time in the status bar.                                                                                              | `words_per_minute` (`200`)                                                                        |
+
+`maximum_fit_percent` is how far the viewer enlarges a small picture to fit the window. With `navigation_keys = false` reading mode leaves every key to the text, which can be edited there then.
 
 Abbreviations for the hover preview are defined as `*[HTML]: Hypertext Markup Language` on a line of their own.
 

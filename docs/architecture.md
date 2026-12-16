@@ -101,13 +101,15 @@ stateDiagram-v2
   Revealing --> Rendered: an extension forbids it (reading mode)
   state Revealing {
     [*] --> BlockClosed
-    BlockClosed --> BlockOpen: Enter, click, or an edit at the block
+    BlockClosed --> BlockOpen: Enter, click, or an edit at the block; for a table, its Source button
     BlockOpen --> BlockClosed: Escape, or the cursor leaves
   }
 ```
 
 - Until the reader has done something, the cursor is where the editor put it and reveals nothing. While revealing, the markup of the line with the cursor shows; marks of headings, quotes and tasks are drawn in the margin, so the text keeps its place.
 - A table, a diagram or a formula block is one unit for the cursor (an atomic range) while its picture stands for it. Opened, its source shows above the picture.
+- A diagram that is wider than its room is scaled down by its `viewBox`, but not below `editor.diagram_minimum_scale_percent` of the size it asks for; from there on its block scrolls sideways.
+- The preview offers three things to modules without knowing them. `blockControl` gives the block at the cursor and moves over blocks, for the keys of reading mode and Vim mode. `tableEditing` lets a module supply the widget of a table and take the keyboard into it, instead of showing its source. `modalKeys` says that the keys of a modal editor are in force.
 - The Markdown language is put together in `core/markdown/language.ts` from the Lezer parser and the page's own syntax extensions. A language for code blocks is loaded when a block names it, so the first script carries no language but Markdown.
 - A widget keeps the height its picture had (or a typical height the first time) while the picture is drawn, so the lines below do not move.
 
@@ -119,14 +121,14 @@ stateDiagram-v2
   [*] --> Listed: manifest in the build profile
   Listed --> SwitchedOff: enabled = false, or wrong kind of document
   Listed --> Enabled
-  Enabled --> Loading: startup, first command, or first block for its renderer
+  Enabled --> Loading: startup, first command, first block for its renderer, or first table
   Loading --> Active: implementation chunk imported, factory ran
   Loading --> Enabled: import failed, reported, retried on next use
   SwitchedOff --> [*]
   NotInBuild --> [*]
 ```
 
-A manifest declares the module's commands (with shortcuts), its toolbar buttons and its renderers, so all three exist for the rest of the page before the module is loaded. A manifest may name a startup option: when the configuration sets it, a module that normally waits for its command is loaded at startup, which is how the outline, the reading mode and the Vim mode can start switched on. The factory gets a context with the module's options, the editor, the shell, commands, rendering, the session state and the server interface.
+A manifest declares the module's commands (with shortcuts), its toolbar buttons, its buttons on blocks and its renderers, so all of them exist for the rest of the page before the module is loaded. A command may say that its shortcut belongs to one place (`within: 'table'`): the page does not bind such a shortcut, the module does where it applies, and the palette lists it like any other. A command may also name the keys that run it in reading mode and in the normal mode of the Vim mode (`vimKeys`); the modules that bind keys there bind them. A manifest may name a startup option: when the configuration sets it, a module that normally waits for its command is loaded at startup, which is how the outline, the reading mode and the Vim mode can start switched on. The factory gets a context with the module's options, the editor, the shell, commands, rendering, the session state and the server interface.
 
 ### Appearance
 
@@ -204,6 +206,23 @@ flowchart TB
 ```
 
 The sequence of a page edit with an editor attached is drawn in [decision 4](decisions/0004-synchronization-protocol.md).
+
+### Viewer, navigation and tables
+
+```mermaid
+flowchart LR
+  PREVIEW["live preview"] -->|"block actions"| VIEWER["diagram-viewer: overlay, zoom, export"]
+  PREVIEW -->|"blockControl"| KEYS["reading-mode, vim-mode: j k Enter f"]
+  PREVIEW -->|"tableEditing"| TABLES["table-editing: cells, toolbar, menu"]
+  KEYS -->|"commands"| VIEWER
+  KEYS -->|"navigation.ts: headings, blocks, half pages"| EDITOR["editor"]
+  TABLES -->|"one change per edit"| EDITOR
+  VIEWER -->|"render service"| RENDERING["picture at any size"]
+```
+
+- The viewer (`modules/diagram-viewer`) collects the blocks of the document from the syntax tree, asks the render service for the picture of one and shows it in an overlay of the shell. A diagram is an SVG that is sized, not scaled, so it stays sharp; a formula or a table is HTML and is scaled. It is loaded with its first command.
+- The jumps between headings and blocks are functions in `core/markdown/navigation.ts`. The `navigation` module offers them as commands, reading mode binds plain keys to them while the document is read-only there, and the Vim mode maps them in its normal mode. In both, the keys that meet a block are handled before the editor moves by lines of the source.
+- Table editing (`modules/table-editing`) is loaded with the first table the document shows. Its widget draws the table from a model of rows and cells (`table.ts`). A cell that is typed in holds a text field; every input parses the table's source, changes the model and writes the table back with padded columns, as one change of the document that replaces only what differs. Undo, saving and an attached Neovim therefore need to know nothing about tables. The widget updates its cells in place, so the field keeps the keyboard while the document changes under it.
 
 ## Build profiles and the performance budget
 
