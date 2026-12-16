@@ -66,7 +66,7 @@ A click into a cell, or `Enter` at a table, puts the keyboard into the cell. The
 - The buttons above the table and the menu of a cell (right click) insert, move and delete the row or the column of the cursor, align the column, and sort the rows by it: numbers by their value, and the other way round the second time. The keys are in the menu and in the table below.
 - Rows copied from a spreadsheet, or lines of comma-separated values, are pasted into the cells from the cursor on; the table grows by the rows and columns they need.
 - "Source" above the table shows its source, as `Enter` does for a diagram.
-- A table may be wider than the text. It starts where the text does and grows up to 24 pixels from the edges of the window; wider than that, it scrolls sideways inside its block, and its columns keep their width. "Fit" above the table keeps that table as wide as the text, "Expand" lets it grow again. `full_width = false` makes "Fit" the default.
+- A table is centred on the text, like a diagram or a formula. It may be wider than the text: then it grows to both sides, up to 24 pixels from the edges of the window; wider than that, it scrolls sideways inside its block from its left edge, and its columns keep their width. "Fit" above the table keeps that table as wide as the text, "Expand" lets it grow again. `full_width = false` makes "Fit" the default.
 - "Insert a table" (`Alt-Shift-t`) asks for the number of rows and columns and starts in the first cell.
 
 ### The full-screen viewer

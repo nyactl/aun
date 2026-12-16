@@ -276,73 +276,112 @@ test('shows the source of a table only when asked to', async ({ page, workspace 
   await expect(source).toHaveCount(4);
 });
 
-test('lets a table use the width of the window or fits it to the text', async ({
-  page,
-  workspace,
-}) => {
-  const wide = (columns: number): string =>
-    [
-      `| ${Array.from({ length: columns }, (_, index) => `Column number ${index + 1}`).join(' | ')} |`,
-      `| ${Array.from({ length: columns }, () => '---').join(' | ')} |`,
-      `| ${Array.from({ length: columns }, (_, index) => `value ${index + 1} of the row`).join(' | ')} |`,
-    ].join('\n');
-  const opened = await workspace.open(
-    'note.md',
-    `Text.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n${wide(5)}\n\n${wide(14)}\n\nEnd.\n`,
-  );
-  await page.setViewportSize({ width: 1400, height: 800 });
-  await show(page, opened);
-  const tables = page.locator('.aun-table');
-  await expect(tables).toHaveCount(3);
-  const text = await page.locator('.cm-line', { hasText: 'Text.' }).boundingBox();
-  const box = async (index: number) => {
-    const found = await tables.nth(index).locator('table').boundingBox();
-    const scroller = await tables.nth(index).locator('.aun-table-scroller').boundingBox();
-    const room = await tables
-      .nth(index)
-      .locator('.aun-table-scroller')
-      .evaluate((element) => element.scrollWidth - element.clientWidth);
-    if (found === null || scroller === null || text === null) {
-      throw new Error('the table is not on the page');
+for (const width of [1400, 800]) {
+  test(`centres tables on the text and lets them grow to both sides at ${width} pixels`, async ({
+    page,
+    workspace,
+  }) => {
+    const wide = (columns: number): string =>
+      [
+        `| ${Array.from({ length: columns }, (_, index) => `Column number ${index + 1}`).join(' | ')} |`,
+        `| ${Array.from({ length: columns }, () => '---').join(' | ')} |`,
+        `| ${Array.from({ length: columns }, (_, index) => `value ${index + 1} of the row`).join(' | ')} |`,
+      ].join('\n');
+    const medium = width === 1400 ? 5 : 4;
+    const opened = await workspace.open(
+      'note.md',
+      [
+        'A line of text that is long enough to fill the whole width of the column, and then some more of it.',
+        '| a | b |\n| - | - |\n| 1 | 2 |',
+        wide(medium),
+        wide(14),
+        '```mermaid\nflowchart LR\n  One --> Two\n```',
+        '$$\nx^2\n$$',
+        'End.\n',
+      ].join('\n\n'),
+    );
+    await page.setViewportSize({ width, height: 800 });
+    await show(page, opened);
+    const tables = page.locator('.aun-table');
+    await expect(tables).toHaveCount(3);
+    const sides = async (found: Locator): Promise<{ left: number; right: number }> => {
+      const box = await found.boundingBox();
+      if (box === null) {
+        throw new Error('the element is not on the page');
+      }
+      return { left: box.x, right: box.x + box.width };
+    };
+    const column = await sides(page.locator('.cm-content'));
+    const centre = (column.left + column.right) / 2;
+    /** How far the middle of an element is from the middle of the column. */
+    const offCentre = async (found: Locator): Promise<number> => {
+      const { left, right } = await sides(found);
+      return Math.abs(centre - left - (right - centre));
+    };
+    const scroller = (index: number): Locator => tables.nth(index).locator('.aun-table-scroller');
+    const hidden = (index: number): Promise<number> =>
+      scroller(index).evaluate((element) => element.scrollWidth - element.clientWidth);
+
+    // A narrow table stands in the middle of the column.
+    expect(await offCentre(tables.nth(0).locator('table'))).toBeLessThanOrEqual(1);
+    const small = await sides(tables.nth(0).locator('table'));
+    expect(small.left).toBeGreaterThan(column.left + 100);
+
+    // A table wider than the column grows by the same amount to both sides.
+    const grown = await sides(tables.nth(1).locator('table'));
+    expect(await offCentre(tables.nth(1).locator('table'))).toBeLessThanOrEqual(1);
+    expect(grown.left).toBeLessThan(column.left);
+    expect(grown.right).toBeGreaterThan(column.right);
+    expect(await hidden(1)).toBe(0);
+
+    // A table that needs more reaches from margin to margin and scrolls from its left edge.
+    const margin = 24;
+    const large = await sides(scroller(2));
+    expect(Math.round(large.left)).toBe(margin);
+    expect(Math.round(large.right)).toBe(width - margin);
+    expect(await offCentre(scroller(2))).toBeLessThanOrEqual(1);
+    expect(await hidden(2)).toBeGreaterThan(100);
+    expect(await scroller(2).evaluate((element) => element.scrollLeft)).toBe(0);
+    expect((await sides(tables.nth(2).locator('table'))).left).toBeCloseTo(large.left, 0);
+    const first = await sides(tables.nth(2).locator('th').first());
+    expect(first.right - first.left).toBeGreaterThan(140);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+    // Diagrams and formulas are centred the same way.
+    const diagram = page.locator('.aun-rendered-block[data-language="mermaid"] svg');
+    await expect(diagram).toBeVisible();
+    expect(await offCentre(diagram)).toBeLessThanOrEqual(1);
+    expect(
+      await offCentre(page.locator('.aun-rendered-block .katex-html').first()),
+    ).toBeLessThanOrEqual(1);
+
+    // The buttons above a table start where the table does.
+    for (const index of [0, 1, 2]) {
+      await tables.nth(index).locator('td').first().click();
+      const toolbar = await sides(tables.nth(index).getByRole('toolbar'));
+      const table = await sides(tables.nth(index).locator('table'));
+      expect(Math.abs(toolbar.left - table.left)).toBeLessThanOrEqual(1);
     }
-    return { table: found, scroller, room };
-  };
 
-  // A table starts where the text does while it has the room for that.
-  const small = await box(0);
-  expect(Math.round(small.table.x)).toBe(Math.round((text?.x ?? 0) + 32));
-  const medium = await box(1);
-  expect(Math.round(medium.table.x)).toBe(Math.round(small.table.x));
-  expect(medium.table.x + medium.table.width).toBeGreaterThan((text?.x ?? 0) + (text?.width ?? 0));
-  expect(medium.room).toBe(0);
-
-  // A table that needs more reaches from margin to margin and scrolls inside its block.
-  const large = await box(2);
-  expect(Math.round(large.scroller.x)).toBe(24);
-  expect(Math.round(large.scroller.x + large.scroller.width)).toBe(1400 - 24);
-  expect(large.room).toBeGreaterThan(100);
-  const columnWidth = await tables.nth(2).locator('th').first().boundingBox();
-  expect(columnWidth?.width).toBeGreaterThan(140);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1400);
-
-  // "Fit" keeps one table as wide as the text; it scrolls sideways from there on.
-  await tables.nth(1).locator('td').first().click();
-  const toggle = tables.nth(1).locator('[data-role="table-width"]');
-  await expect(toggle).toHaveText('Fit');
-  await toggle.click();
-  await expect(toggle).toHaveText('Expand');
-  const fitted = await box(1);
-  expect(fitted.scroller.x + fitted.scroller.width).toBeLessThanOrEqual(
-    (text?.x ?? 0) + (text?.width ?? 0),
-  );
-  expect(fitted.room).toBeGreaterThan(100);
-  expect((await box(2)).room).toBe(large.room);
-  // The choice stays with the table while it is edited.
-  await page.keyboard.type('x');
-  await expect(toggle).toHaveText('Expand');
-  await runFromPalette(page, 'Let the table at the cursor use the width of the window');
-  await expect(toggle).toHaveText('Fit');
-});
+    // "Fit" keeps one table as wide as the text; it scrolls sideways from there on.
+    await tables.nth(1).locator('td').first().click();
+    const toggle = tables.nth(1).locator('[data-role="table-width"]');
+    await expect(toggle).toHaveText('Fit');
+    await toggle.click();
+    await expect(toggle).toHaveText('Expand');
+    const fitted = await sides(scroller(1));
+    expect(fitted.left).toBeGreaterThanOrEqual(column.left);
+    expect(fitted.right).toBeLessThanOrEqual(column.right);
+    expect(await offCentre(scroller(1))).toBeLessThanOrEqual(1);
+    expect(await hidden(1)).toBeGreaterThan(50);
+    expect(await offCentre(tables.nth(0).locator('table'))).toBeLessThanOrEqual(1);
+    // The choice stays with the table while it is edited.
+    await page.keyboard.type('x');
+    await expect(toggle).toHaveText('Expand');
+    await runFromPalette(page, 'Let the table at the cursor use the width of the window');
+    await expect(toggle).toHaveText('Fit');
+  });
+}
 
 test('fits tables to the text by default when the configuration says so', async ({
   page,

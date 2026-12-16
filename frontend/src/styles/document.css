@@ -124,20 +124,18 @@
 
 /*
  * Diagrams, tables and code may be wider than a line of text is good to
- * read. They grow out of the column into the room beside it: diagrams to
- * both sides, tables and code to the right, so that they still start where
- * the text does.
+ * read. They grow out of the column into the room beside it: diagrams and
+ * tables to both sides, centred on the text, and code to the right, so that
+ * it still starts where the text does.
  */
 .aun-rendered-block,
 .aun-table,
 .cm-line.aun-code {
   --room-beside: max(0px, (min(100cqw, 1000px) - 100%) / 2);
 }
-.aun-rendered-block {
-  margin-inline: calc(-1 * var(--room-beside));
-}
+.aun-rendered-block,
 .aun-table {
-  margin-right: calc(-2 * var(--room-beside));
+  margin-inline: calc(-1 * var(--room-beside));
 }
 
 .aun-editor[data-kind='markdown'] .cm-content {
@@ -431,10 +429,14 @@
   padding: 4px 32px;
   cursor: text;
 }
+/* Centred while it fits; a wider table starts at the left edge and scrolls. */
 .aun-table-scroller {
+  display: flex;
   overflow: auto;
 }
 .aun-table table {
+  flex: none;
+  margin-inline: auto;
   border-collapse: collapse;
   font-size: 0.95em;
   line-height: 1.5;

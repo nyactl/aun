@@ -226,7 +226,10 @@ class Tables {
     wrapper.classList.add(editableClass);
     scroller.append(document.createElement('table'));
     const toolbar = this.toolbar(wrapper);
-    wrapper.append(toolbar, scroller);
+    const frame = document.createElement('div');
+    frame.className = 'aun-table-frame';
+    frame.append(toolbar, scroller);
+    wrapper.append(frame);
     // The buttons every block has stand with the table's own, above it, where they cover no cell.
     widget.addActions(wrapper, view);
     const actions = wrapper.querySelector(':scope > .aun-block-actions');

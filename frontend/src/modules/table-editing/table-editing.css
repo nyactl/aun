@@ -1,31 +1,22 @@
 /*
- * A table that is edited where it is shown. It is as wide as the text, or
- * expanded: then it starts where the text does and may grow up to the edges
- * of the window. Wider than its room, it scrolls sideways.
+ * A table that is edited where it is shown. It is centred on the text and
+ * as wide as the text at most, or expanded: then it may grow to both sides
+ * up to the edges of the window. Wider than its room, it scrolls sideways.
  */
 .aun-table.aun-table-editable {
-  --window-margin: 24px;
-  margin-right: 0;
-}
-.aun-table-editable .aun-table-scroller {
-  display: flex;
-}
-.aun-table-editable table {
-  flex: none;
+  margin-inline: 0;
 }
 .aun-table.aun-table-expanded {
-  --text-width: min(100cqw, var(--line-width-characters) * 0.48em + 64px);
-  --room-beside: max(0px, (100cqw - var(--text-width)) / 2 - var(--window-margin));
+  --room-beside: max(0px, (100cqw - 100%) / 2 - 24px);
   margin-inline: calc(-1 * var(--room-beside));
   padding-inline: 0;
 }
-/* The room left of the table; a table that needs it takes it. */
-.aun-table-expanded .aun-table-scroller::before {
-  content: '';
-  flex: 0 1 calc(var(--room-beside) + 32px);
-}
-.aun-table-expanded .aun-table-toolbar {
-  left: calc(var(--room-beside) + 32px);
+/* As wide as the table, so that the buttons above start where the table does. */
+.aun-table-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
 }
 
 .aun-table-editable :is(th, td) {
@@ -78,7 +69,7 @@
 .aun-table-toolbar {
   position: absolute;
   bottom: 100%;
-  left: 32px;
+  left: 0;
   z-index: 1;
   display: flex;
   gap: 4px;
@@ -91,7 +82,7 @@
 .aun-table-toolbar button {
   font: 12px/20px var(--font-prose);
 }
-.aun-table:is(:hover, :focus-within, .aun-block-selected) > .aun-table-toolbar {
+.aun-table:is(:hover, :focus-within, .aun-block-selected) .aun-table-toolbar {
   opacity: 1;
   pointer-events: auto;
 }
