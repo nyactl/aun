@@ -7,8 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const distribution = join(root, 'internal/web/dist');
 const profile = process.argv[2];
+const distribution = join(
+  root,
+  profile === 'light' ? 'internal/web/dist-light' : 'internal/web/dist',
+);
 const budget = JSON.parse(readFileSync(join(root, 'frontend/performance-budget.json'), 'utf8'));
 const totalBudget = budget.totalMegabytes[profile];
 if (totalBudget === undefined) {

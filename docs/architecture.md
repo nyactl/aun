@@ -226,7 +226,7 @@ flowchart LR
 
 ## Build profiles and the performance budget
 
-A build profile is a file in `frontend/src/profiles` that lists manifests. `make build` uses `full`, `make build-light` uses `light`, which leaves out PlantUML, Graphviz, the version comparison, the diff view and the Vim mode. Code of a module that is not listed is not in the binary.
+A build profile is a file in `frontend/src/profiles` that lists manifests. `make build` uses `full`, `make build-light` uses `light`, which leaves out PlantUML, Graphviz, the version comparison, the diff view and the Vim mode. Code of a module that is not listed is not in the binary. The light profile is built into `internal/web/dist-light` and embedded with the Go build tag `light`, the full one into `internal/web/dist` without a tag, so both binaries can be built side by side, as a release does.
 
 The budget is written down in `frontend/performance-budget.json`:
 

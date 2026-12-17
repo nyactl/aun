@@ -8,13 +8,23 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo deve
 install:
 	npm ci
 
+# The light profile is built into a directory of its own and embedded by the
+# "light" build tag, so both profiles can be built side by side.
+ifeq ($(PROFILE),light)
+DISTRIBUTION = internal/web/dist-light
+TAGS = light
+else
+DISTRIBUTION = internal/web/dist
+TAGS =
+endif
+
 frontend:
 	AUN_PROFILE=$(PROFILE) npm run build --workspace frontend
-	touch internal/web/dist/.gitkeep
+	touch $(DISTRIBUTION)/.gitkeep
 	node scripts/check-budget.mjs $(PROFILE)
 
 build: frontend
-	go build -ldflags "-X github.com/nyactl/aun/internal/cli.Version=$(VERSION)" -o $(BINARY) ./cmd/aun
+	go build -tags "$(TAGS)" -ldflags "-X github.com/nyactl/aun/internal/cli.Version=$(VERSION)" -o $(BINARY) ./cmd/aun
 
 build-light:
 	$(MAKE) build PROFILE=light BINARY=bin/aun-light
@@ -46,9 +56,7 @@ test-end-to-end:
 
 test: test-go test-frontend
 
-# The light build comes first because both builds share the embedded
-# directory, and the end-to-end tests of the full build need it last.
 check: format-check typecheck build-light build lint test test-end-to-end
 
 clean:
-	rm -rf bin internal/web/dist/assets internal/web/dist/*.html
+	rm -rf bin dist internal/web/dist/assets internal/web/dist/*.html internal/web/dist-light/assets internal/web/dist-light/*.html

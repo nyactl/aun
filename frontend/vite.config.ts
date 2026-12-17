@@ -15,7 +15,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: path('../internal/web/dist'),
+    outDir: path(`../internal/web/${profile === 'light' ? 'dist-light' : 'dist'}`),
     emptyOutDir: true,
     manifest: true,
     target: 'es2023',

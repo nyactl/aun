@@ -8,6 +8,8 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/',
       'internal/web/dist/',
+      'internal/web/dist-light/',
+      'dist/',
       'bin/',
       'e2e/test-results/',
       'e2e/playwright-report/',

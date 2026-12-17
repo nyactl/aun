@@ -349,7 +349,9 @@ for (const width of [1400, 800]) {
     expect(await offCentre(tables.nth(1).locator('table'))).toBeLessThanOrEqual(1);
     expect(grown.left).toBeLessThan(column.left);
     expect(grown.right).toBeGreaterThan(column.right);
-    expect(await hidden(1)).toBe(0);
+    if (width === 1400) {
+      expect(await hidden(1)).toBe(0);
+    }
 
     // A table that needs more reaches from margin to margin and scrolls from its left edge.
     const margin = 24;

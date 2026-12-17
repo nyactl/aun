@@ -2,6 +2,9 @@ node_modules/
 /bin/
 /internal/web/dist/*
 !/internal/web/dist/.gitkeep
+/internal/web/dist-light/*
+!/internal/web/dist-light/.gitkeep
+/dist/
 /e2e/test-results/
 /e2e/playwright-report/
 *.tsbuildinfo

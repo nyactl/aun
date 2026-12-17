@@ -1,6 +1,8 @@
 node_modules/
 bin/
 internal/web/dist/
+internal/web/dist-light/
+dist/
 e2e/test-results/
 e2e/playwright-report/
 package-lock.json

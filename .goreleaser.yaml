@@ -1,0 +1,55 @@
+version: 2
+project_name: aun
+
+before:
+  hooks:
+    - npm ci
+    - make frontend PROFILE=full
+    - make frontend PROFILE=light
+
+builds:
+  - id: aun
+    main: ./cmd/aun
+    binary: aun
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X github.com/nyactl/aun/internal/cli.Version={{ .Version }}
+  - id: aun-light
+    main: ./cmd/aun
+    binary: aun-light
+    tags: [light]
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X github.com/nyactl/aun/internal/cli.Version={{ .Version }}
+
+archives:
+  - id: aun
+    ids: [aun]
+    name_template: 'aun_{{ .Os }}_{{ .Arch }}'
+    files: [README.md, LICENSE]
+  - id: aun-light
+    ids: [aun-light]
+    name_template: 'aun-light_{{ .Os }}_{{ .Arch }}'
+    files: [README.md, LICENSE]
+
+release:
+  github:
+    owner: nyactl
+    name: aun
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
