@@ -1,5 +1,20 @@
 # aun
 
+[![check](https://github.com/nyactl/aun/actions/workflows/check.yml/badge.svg)](https://github.com/nyactl/aun/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/nyactl/aun)](https://github.com/nyactl/aun/releases/latest)
+[![Go Report Card](https://goreportcard.com/badge/github.com/nyactl/aun)](https://goreportcard.com/report/github.com/nyactl/aun)
+
+A Markdown editor in the browser that shows the file rendered while you write it, on its own or side by side with Neovim. One binary, no account, nothing leaves your machine.
+
+![A Markdown file in aun: rendered text in a column made for reading](docs/images/reading.png)
+
+|                                                                                         |                                                                        |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![A table that is edited in its cells, with its toolbar](docs/images/table-editing.png) | ![A diagram in the full-screen viewer](docs/images/diagram-viewer.png) |
+| Tables are edited where they are shown                                                  | Diagrams full screen: zoom, move, export                               |
+
+![Mathematics and a diagram in the dark theme](docs/images/dark-theme.png)
+
 aun opens a Markdown or other text file in the browser, shows it rendered, and lets you edit it there. The text in the browser is the file's source, so an edit changes exactly the characters you changed and nothing else. It runs on its own or attached to a Neovim buffer, where both sides edit the same text live.
 
 - Live preview in the style of GitHub: the markup of the line under the cursor is shown, everything else is rendered.
@@ -17,7 +32,22 @@ How it is built is described in [docs/architecture.md](docs/architecture.md); th
 
 ## Install
 
-Requirements: Go 1.27, Node.js 26 with npm, and `make`. `aun check` needs Chrome or Chromium. The Neovim plugin needs Neovim 0.10 or newer.
+Every [release](https://github.com/nyactl/aun/releases/latest) has archives for macOS and Linux, on `arm64` and `amd64`, each with one binary, and a `checksums.txt`:
+
+```sh
+# macOS on Apple silicon; the others are aun_darwin_amd64, aun_linux_arm64 and aun_linux_amd64
+curl -L https://github.com/nyactl/aun/releases/latest/download/aun_darwin_arm64.tar.gz | tar -xz aun
+mv aun ~/.local/bin/    # or any other directory on your PATH
+aun version
+```
+
+The `aun-light_…` archives hold `aun-light`, the same without PlantUML, Graphviz, the version comparison, the diff view and the Vim mode. It is about 4.5 MB smaller.
+
+`aun check` needs Chrome or Chromium; it finds an installed one, or takes the path from `--chrome` or `AUN_CHROME`. The Neovim plugin needs Neovim 0.10 or newer.
+
+### From source
+
+Requirements: Go 1.27, Node.js 26 with npm, and `make`.
 
 ```sh
 git clone https://github.com/nyactl/aun
@@ -27,7 +57,7 @@ make build     # builds the frontend and bin/aun
 cp bin/aun ~/.local/bin/
 ```
 
-`make build-light` builds `bin/aun-light` without PlantUML, Graphviz, the version comparison, the diff view and the Vim mode. It is about 4.5 MB smaller.
+`make build-light` builds `bin/aun-light`.
 
 ## Use
 
@@ -158,13 +188,11 @@ Without reading mode and Vim mode the document has the usual keys of an editor, 
 
 ## Neovim
 
-The plugin is in this repository (`plugin/` and `lua/aun/`). With lazy.nvim:
+The plugin is in this repository (`plugin/` and `lua/aun/`). It starts the `aun` binary, so install that first. With lazy.nvim:
 
 ```lua
 {
   "nyactl/aun",
-  -- or, from a local clone: dir = "~/git/aun",
-  build = "make install build",
   cmd = { "AunOpen", "AunStop", "AunToggle" },
   keys = {
     { "<leader>mo", "<cmd>AunOpen<cr>", desc = "Open the buffer in aun" },
@@ -172,13 +200,15 @@ The plugin is in this repository (`plugin/` and `lua/aun/`). With lazy.nvim:
     { "<leader>mt", "<cmd>AunToggle<cr>", desc = "Toggle aun for the buffer" },
   },
   opts = {
-    -- binary = vim.fn.stdpath("data") .. "/lazy/aun/bin/aun",
+    -- binary = "aun",  -- the default: the binary on your PATH; or the path of one
   },
   config = function(_, opts)
     require("aun").setup(opts)
   end,
 }
 ```
+
+To build the binary from the plugin's own clone instead, add `build = "make install build"` and set `binary = vim.fn.stdpath("data") .. "/lazy/aun/bin/aun"`.
 
 | Option          | Default                  | Meaning                                                           |
 | --------------- | ------------------------ | ----------------------------------------------------------------- |
