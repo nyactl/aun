@@ -2,11 +2,11 @@
 
 ## Semver guidelines
 
-| Bump | When |
-|------|------|
+| Bump                         | When                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **Major** `v1.0.0`, `v2.0.0` | Breaking changes: renamed or removed commands, flags or configuration keys, changed key bindings, a changed Neovim plugin interface |
-| **Minor** `v0.x.0` | New features, modules, renderers, commands or configuration keys, fully backward-compatible |
-| **Patch** `v0.x.y` | Bug fixes, performance improvements, dependency and renderer updates, documentation |
+| **Minor** `v0.x.0`           | New features, modules, renderers, commands or configuration keys, fully backward-compatible                                         |
+| **Patch** `v0.x.y`           | Bug fixes, performance improvements, dependency and renderer updates, documentation                                                 |
 
 While the version is `v0.x`, configuration keys and key bindings may still change in a minor release; such changes are named in the release notes.
 
