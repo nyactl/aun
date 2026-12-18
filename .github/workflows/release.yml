@@ -45,7 +45,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@v4.1.4
       - uses: goreleaser/goreleaser-action@v7
         with:
           version: '~> v2'
