@@ -345,16 +345,24 @@ for (const width of [1400, 800]) {
     expect(small.left).toBeGreaterThan(column.left + 100);
 
     // A table wider than the column grows by the same amount to both sides.
+    // Fonts differ between systems, so at the narrow width it may already need the whole window.
+    const margin = 24;
     const grown = await sides(tables.nth(1).locator('table'));
-    expect(await offCentre(tables.nth(1).locator('table'))).toBeLessThanOrEqual(1);
     expect(grown.left).toBeLessThan(column.left);
     expect(grown.right).toBeGreaterThan(column.right);
+    if ((await hidden(1)) === 0) {
+      expect(await offCentre(tables.nth(1).locator('table'))).toBeLessThanOrEqual(1);
+    } else {
+      expect(width).toBe(800);
+      const overflowing = await sides(scroller(1));
+      expect(Math.round(overflowing.left)).toBe(margin);
+      expect(Math.round(overflowing.right)).toBe(width - margin);
+    }
     if (width === 1400) {
       expect(await hidden(1)).toBe(0);
     }
 
     // A table that needs more reaches from margin to margin and scrolls from its left edge.
-    const margin = 24;
     const large = await sides(scroller(2));
     expect(Math.round(large.left)).toBe(margin);
     expect(Math.round(large.right)).toBe(width - margin);
