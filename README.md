@@ -2,7 +2,7 @@
 
 [![check](https://github.com/nyactl/aun/actions/workflows/check.yml/badge.svg)](https://github.com/nyactl/aun/actions/workflows/check.yml)
 [![release](https://img.shields.io/github/v/release/nyactl/aun)](https://github.com/nyactl/aun/releases/latest)
-[![Go Report Card](https://goreportcard.com/badge/github.com/nyactl/aun)](https://goreportcard.com/report/github.com/nyactl/aun)
+[![License: MIT](https://img.shields.io/github/license/nyactl/aun)](LICENSE)
 
 A Markdown editor in the browser that shows the file rendered while you write it, on its own or side by side with Neovim. One binary, no account, nothing leaves your machine.
 
