@@ -32,11 +32,16 @@ How it is built is described in [docs/architecture.md](docs/architecture.md); th
 
 ## Install
 
-Every [release](https://github.com/nyactl/aun/releases/latest) has archives for macOS and Linux, on `arm64` and `amd64`, each with one binary, and a `checksums.txt`:
+With Homebrew:
 
 ```sh
-# macOS on Apple silicon; the others are aun_darwin_amd64, aun_linux_arm64 and aun_linux_amd64
-curl -L https://github.com/nyactl/aun/releases/latest/download/aun_darwin_arm64.tar.gz | tar -xz aun
+brew install nyactl/tap/aun
+```
+
+Every [release](https://github.com/nyactl/aun/releases/latest) also has archives for macOS and Linux on `arm64` and `amd64` (`aun_<version>_<os>_<arch>.tar.gz`), `.deb` and `.rpm` packages, and a signed `checksums.txt` (see [RELEASING.md](RELEASING.md#verifying-release-signatures)):
+
+```sh
+tar -xzf aun_*_darwin_arm64.tar.gz aun
 mv aun ~/.local/bin/    # or any other directory on your PATH
 aun version
 ```

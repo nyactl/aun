@@ -31,11 +31,11 @@ builds:
 archives:
   - id: aun
     ids: [aun]
-    name_template: 'aun_{{ .Os }}_{{ .Arch }}'
+    name_template: 'aun_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
     files: [README.md, LICENSE]
   - id: aun-light
     ids: [aun-light]
-    name_template: 'aun-light_{{ .Os }}_{{ .Arch }}'
+    name_template: 'aun-light_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
     files: [README.md, LICENSE]
 
 release:
@@ -45,6 +45,43 @@ release:
 
 checksum:
   name_template: checksums.txt
+
+signs:
+  - cmd: cosign
+    signature: '${artifact}.sigstore.json'
+    args:
+      - sign-blob
+      - '--bundle=${signature}'
+      - '${artifact}'
+      - --yes
+    artifacts: checksum
+
+nfpms:
+  - package_name: aun
+    ids: [aun]
+    homepage: https://github.com/nyactl/aun
+    maintainer: nyactl <noreply@github.com>
+    description: Rich Markdown and text editor in the browser, opened from Neovim
+    license: MIT
+    formats: [deb, rpm]
+    bindir: /usr/bin
+
+brews:
+  - name: aun
+    ids: [aun]
+    directory: Formula
+    skip_upload: auto
+    repository:
+      owner: nyactl
+      name: homebrew-tap
+      token: '{{ .Env.TAP_GITHUB_TOKEN }}'
+    homepage: https://github.com/nyactl/aun
+    description: Rich Markdown and text editor in the browser, opened from Neovim
+    license: MIT
+    install: |
+      bin.install "aun"
+    test: |
+      system "#{bin}/aun", "version"
 
 changelog:
   sort: asc
