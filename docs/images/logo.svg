@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-256 -256 512 512" width="160" height="160" role="img" aria-label="aun"><title>aun</title><style>
+  .ink { fill: #1f2328 } .accent { fill: #0969da } .stroke-ink { fill: none; stroke: #1f2328 } .stroke-accent { fill: none; stroke: #0969da }
+  @media (prefers-color-scheme: dark) {
+    .ink { fill: #e6edf3 } .accent { fill: #4493f8 } .stroke-ink { stroke: #e6edf3 } .stroke-accent { stroke: #4493f8 }
+  }
+</style><path class="stroke-ink" stroke-width="46" stroke-linecap="square" d="M-50 -196 L-196 -196 L-196 -50"/><path class="stroke-accent" stroke-width="46" stroke-linecap="square" d="M50 196 L196 196 L196 50"/><path class="ink" d="M-64 -64 L54 -64 L-64 54Z"/><path class="accent" d="M64 64 L-54 64 L64 -54Z"/></svg>

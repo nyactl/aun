@@ -1,12 +1,18 @@
-# aun
+<p align="center">
+  <img src="docs/images/logo.svg" alt="" width="120" height="120">
+</p>
 
-[![check](https://github.com/nyactl/aun/actions/workflows/check.yml/badge.svg)](https://github.com/nyactl/aun/actions/workflows/check.yml)
-[![release](https://img.shields.io/github/v/release/nyactl/aun)](https://github.com/nyactl/aun/releases/latest)
-[![License: MIT](https://img.shields.io/github/license/nyactl/aun)](LICENSE)
+<h1 align="center">aun</h1>
+
+<p align="center">
+  <a href="https://github.com/nyactl/aun/actions/workflows/check.yml"><img src="https://github.com/nyactl/aun/actions/workflows/check.yml/badge.svg" alt="check"></a>
+  <a href="https://github.com/nyactl/aun/releases/latest"><img src="https://img.shields.io/github/v/release/nyactl/aun" alt="release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/nyactl/aun" alt="License: MIT"></a>
+</p>
 
 A Markdown editor in the browser that shows the file rendered while you write it, on its own or side by side with Neovim. One binary, no account, nothing leaves your machine.
 
-![A Markdown file in aun: rendered text in a column made for reading](docs/images/reading.png)
+![Neovim on the left, aun on the right: text, a table row and a diagram node typed in Neovim appear rendered as they are typed, and a cell typed in the browser appears in Neovim](docs/images/side-by-side.gif)
 
 |                                                                                         |                                                                        |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -67,6 +73,8 @@ cp bin/aun ~/.local/bin/
 `make build-light` builds `bin/aun-light`.
 
 ## Use
+
+![Typing in the rendered page, editing a table in its cells, a diagram full screen, and the dark theme](docs/images/editing.gif)
 
 ```sh
 aun open notes.md                 # opens the browser
