@@ -46,6 +46,8 @@ mv aun ~/.local/bin/    # or any other directory on your PATH
 aun version
 ```
 
+Windows is not supported yet: there is no build for it, and the Neovim plugin and the tests run only on macOS and Linux.
+
 The `aun-light_…` archives hold `aun-light`, the same without PlantUML, Graphviz, the version comparison, the diff view and the Vim mode. It is about 4.5 MB smaller.
 
 `aun check` needs Chrome or Chromium; it finds an installed one, or takes the path from `--chrome` or `AUN_CHROME`. The Neovim plugin needs Neovim 0.10 or newer.
