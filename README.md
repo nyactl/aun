@@ -411,6 +411,12 @@ aun (阿吽, _a-un_) joins the first and the last sound of the Sanskrit alphabet
 
 aun is built around that idea: Neovim and the page are two views of one text that move together. The logo shows the pair as the Japanese quotation marks 「 and 」, one opening and one closing, around the cursor where writing and reading meet.
 
+## Support
+
+[![GitHub Sponsors](https://img.shields.io/github/sponsors/nyactl?style=flat&logo=github&label=Sponsor)](https://github.com/sponsors/nyactl)
+
+If aun makes your Markdown easier to read and write, consider sponsoring: it helps keep the project maintained.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
