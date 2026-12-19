@@ -405,6 +405,12 @@ The end-to-end tests need Chrome and Neovim. They run once per build profile, as
 
 A new feature is a directory in `frontend/src/modules` with a `manifest.ts` and an `index.ts`, plus a line in the build profiles in `frontend/src/profiles`. A new browser renderer also gets an entry in `internal/catalog/renderers.json`.
 
+## The name
+
+aun (阿吽, _a-un_) joins the first and the last sound of the Sanskrit alphabet as Japanese Buddhism handed them down: _a_, spoken with the mouth open, and _un_, spoken with it closed. Together they stand for beginning and end, and for two that act as one. The guardian pairs at Japanese temple and shrine gates show it, one figure with its mouth open and one with it closed, and _a-un no kokyū_, "the breath of a-un", describes two people who work in step without a word.
+
+aun is built around that idea: Neovim and the page are two views of one text that move together. The logo shows the pair as the Japanese quotation marks 「 and 」, one opening and one closing, around the cursor where writing and reading meet.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
