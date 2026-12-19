@@ -1,0 +1,53 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did and what aun showed or wrote to the file. Remove content you don't want public.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Smallest Markdown that shows it
+      description: A few lines are enough. For a diagram, the block and the renderer it uses.
+      render: markdown
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `aun version`, and `aun-light` if you use the light build
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, browser and install method
+      placeholder: macOS 26, Chrome 143, Homebrew
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Browser only (aun open)
+        - With Neovim (:AunOpen)
+        - aun check
+        - Installing or updating
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Messages in the browser console, `:checkhealth aun`, your configuration.toml if it matters
