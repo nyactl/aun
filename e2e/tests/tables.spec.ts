@@ -73,6 +73,17 @@ test('types into a cell and writes the table back padded, with nothing else touc
   await expect(field(page)).toHaveValue('a | b');
 });
 
+test('keeps the toolbar of a narrow table on one line', async ({ page, workspace }) => {
+  const document = await workspace.open('note.md', '# Small\n\n| a | b |\n|---|---|\n| 1 | 2 |\n');
+  await show(page, document);
+  await cell(page, '1').click();
+  const buttons = table(page).locator('.aun-table-toolbar button');
+  await expect(buttons.first()).toBeVisible();
+  for (const button of await buttons.all()) {
+    expect((await button.boundingBox())?.height).toBeLessThanOrEqual(24);
+  }
+});
+
 test('moves between the cells with the keyboard', async ({ page, workspace }) => {
   const document = await workspace.open('note.md', sample);
   await show(page, document);

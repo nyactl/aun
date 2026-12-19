@@ -76,6 +76,8 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 100ms;
+  /* A table narrower than its buttons must not break their names: the row reaches out past the table instead. */
+  white-space: nowrap;
   user-select: none;
 }
 /* The size of the text is set on the buttons: the place of the toolbar is counted in that of the document. */
