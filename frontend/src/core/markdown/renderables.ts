@@ -5,7 +5,7 @@
  */
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
-import type { SyntaxNodeRef } from '@lezer/common';
+import type { SyntaxNodeRef, Tree } from '@lezer/common';
 import { mathSource } from './syntax';
 
 export interface Renderable {
@@ -70,10 +70,16 @@ export function renderableAt(state: EditorState, node: SyntaxNodeRef): Renderabl
   }
 }
 
-/** All renderables of the document, in document order. */
-export function collectRenderables(state: EditorState): Renderable[] {
+/**
+ * All renderables in the tree, in document order. The state's own tree may
+ * not reach the end of a long document yet; pass a complete one to miss none.
+ */
+export function collectRenderables(
+  state: EditorState,
+  tree: Tree = syntaxTree(state),
+): Renderable[] {
   const renderables: Renderable[] = [];
-  syntaxTree(state).iterate({
+  tree.iterate({
     enter(node) {
       const renderable = renderableAt(state, node);
       if (renderable !== null) {

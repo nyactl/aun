@@ -191,6 +191,28 @@ test('aun check reports failing blocks with file and line', async ({ workspace }
   expect(failing.stderr).toContain('4 of 9 blocks in 2 files failed');
 });
 
+test('aun check renders the blocks at the end of a long file', async ({ workspace }) => {
+  const prose = Array.from({ length: 300 }, (_, index) => `Paragraph ${index + 1} of the prose.\n`);
+  const lines = [
+    ...prose.join('\n').split('\n'),
+    '```mermaid',
+    'flowchart LR',
+    '  A --> --> B',
+    '```',
+    '',
+  ];
+  const text = lines.join('\n');
+  expect(text.indexOf('```mermaid')).toBeGreaterThan(6000);
+  const file = await workspace.file('long.md', text);
+  const configuration = join(workspace.directory, 'configuration.toml');
+  await workspace.configure('');
+
+  const result = await aun('check', '--configuration', configuration, file);
+  expect(result.code).toBe(1);
+  expect(result.stdout).toContain(`${file}:${lines.indexOf('```mermaid') + 3}: mermaid: `);
+  expect(result.stderr).toContain('1 of 1 blocks in 1 files failed');
+});
+
 test('aun update downloads a version that the page then renders with', async ({
   page,
   workspace,

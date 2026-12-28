@@ -95,10 +95,13 @@ async function prepare(): Promise<void> {
       doc: text,
       extensions: [EditorState.lineSeparator.of('\n'), markdownSupport(null)],
     });
-    ensureSyntaxTree(state, text.length, parseTimeoutMilliseconds);
+    const tree = ensureSyntaxTree(state, text.length, parseTimeoutMilliseconds);
+    if (tree === null) {
+      throw new Error('parsing the file took too long');
+    }
     const findings: Finding[] = [];
     let blocks = 0;
-    for (const renderable of collectRenderables(state)) {
+    for (const renderable of collectRenderables(state, tree)) {
       if (rendering.rendererFor(renderable.language) === null) {
         continue;
       }
