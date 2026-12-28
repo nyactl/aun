@@ -92,11 +92,19 @@ func open(ctx context.Context, env environment, arguments []string) error {
 var errEditorClosed = errors.New("the editor closed the connection")
 
 func openBrowser(address string) error {
+	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		return exec.Command("open", address).Start()
+		cmd = exec.Command("open", address)
 	case "linux":
-		return exec.Command("xdg-open", address).Start()
+		cmd = exec.Command("xdg-open", address)
+	default:
+		return errors.New("no known way to open a browser on " + runtime.GOOS)
 	}
-	return errors.New("no known way to open a browser on " + runtime.GOOS)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	// Collected once it exits: aun lives on, and an opener left uncollected stays a zombie.
+	go cmd.Wait()
+	return nil
 }
