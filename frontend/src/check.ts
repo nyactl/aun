@@ -9,6 +9,8 @@ import catalog from '@catalog/renderers.json';
 import manifests from 'virtual:aun-profile';
 import type { Configuration } from './core/configuration';
 import { Editor } from './core/editor';
+import type { Hunk } from './core/lines';
+import { hardWraps } from './core/markdown/hard-wraps';
 import { markdownSupport } from './core/markdown/language';
 import { collectRenderables } from './core/markdown/renderables';
 import { ModuleRegistry } from './core/modules/registry';
@@ -27,6 +29,8 @@ interface Report {
   /** How many blocks had a renderer and were rendered. */
   readonly blocks: number;
   readonly findings: readonly Finding[];
+  /** Join the lines of hard-wrapped text. */
+  readonly hardWraps: readonly Hunk[];
 }
 
 declare global {
@@ -126,7 +130,7 @@ async function prepare(): Promise<void> {
         });
       }
     }
-    return { blocks, findings };
+    return { blocks, findings, hardWraps: hardWraps(state.doc, tree) };
   };
 }
 

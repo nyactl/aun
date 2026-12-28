@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Page } from '@playwright/test';
@@ -211,6 +212,43 @@ test('aun check renders the blocks at the end of a long file', async ({ workspac
   expect(result.code).toBe(1);
   expect(result.stdout).toContain(`${file}:${lines.indexOf('```mermaid') + 3}: mermaid: `);
   expect(result.stderr).toContain('1 of 1 blocks in 1 files failed');
+});
+
+test('aun check warns about hard-wrapped text and joins it with --fix', async ({ workspace }) => {
+  const text = [
+    '# Wrapped',
+    '',
+    'One',
+    'two.',
+    '',
+    '- Three',
+    '  four',
+    '',
+    '```text',
+    'five',
+    'six',
+    '```',
+    '',
+  ].join('\n');
+  const file = await workspace.file('wrapped.md', text);
+  const configuration = join(workspace.directory, 'configuration.toml');
+  await workspace.configure('');
+
+  const warned = await aun('check', '--configuration', configuration, file);
+  expect(warned.code).toBe(0);
+  expect(warned.stdout).toBe(
+    `${file}:3: warning: hard-wrapped over 2 lines\n${file}:6: warning: hard-wrapped over 2 lines\n`,
+  );
+  expect(warned.stderr).toContain('2 hard-wrapped texts (--fix joins them)');
+  expect(await readFile(file, 'utf8')).toBe(text);
+
+  const fixed = await aun('check', '--fix', '--configuration', configuration, file);
+  expect(fixed.code).toBe(0);
+  expect(fixed.stdout).toBe('');
+  expect(fixed.stderr).toContain('2 hard-wrapped texts joined');
+  expect(await readFile(file, 'utf8')).toBe(
+    text.replace('One\ntwo.', 'One two.').replace('- Three\n  four', '- Three four'),
+  );
 });
 
 test('aun update downloads a version that the page then renders with', async ({

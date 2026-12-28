@@ -1,6 +1,7 @@
 // Package check renders every diagram and formula of Markdown files in a
 // headless browser, with the same page code the editor uses, and reports
-// the ones that fail.
+// the ones that fail. It also finds hard-wrapped text, and joins its lines
+// if asked to.
 package check
 
 import (
@@ -17,6 +18,7 @@ import (
 
 	"github.com/nyactl/aun/internal/document"
 	"github.com/nyactl/aun/internal/protocol"
+	"github.com/nyactl/aun/internal/textlines"
 )
 
 // Finding is one block that did not render.
@@ -32,11 +34,15 @@ type Summary struct {
 	Files    int
 	Blocks   int
 	Findings []Finding
+	// HardWraps counts the hard-wrapped texts found, joined or not.
+	HardWraps int
 }
 
 type report struct {
 	Blocks   int       `json:"blocks"`
 	Findings []Finding `json:"findings"`
+	// HardWraps join the lines of each hard-wrapped text.
+	HardWraps []textlines.Hunk `json:"hardWraps"`
 }
 
 const (
@@ -102,8 +108,10 @@ func Files(paths []string) ([]string, error) {
 
 // Run renders the blocks of every file in the page at address, in a browser
 // from launch, and writes one line per failure to output, in the form
-// editors and CI systems read: path:line: language: message.
-func Run(ctx context.Context, launch Launcher, address string, files []string, output io.Writer) (Summary, error) {
+// editors and CI systems read: path:line: language: message. Hard-wrapped
+// text in Markdown files gets a line of the same form as a warning; with
+// fix its lines are joined in the file instead.
+func Run(ctx context.Context, launch Launcher, address string, files []string, fix bool, output io.Writer) (Summary, error) {
 	summary := Summary{Files: len(files)}
 	if len(files) == 0 {
 		return summary, nil
@@ -128,19 +136,25 @@ func Run(ctx context.Context, launch Launcher, address string, files []string, o
 		if err != nil {
 			return summary, err
 		}
-		encoded, err := json.Marshal(text)
+		result, err := checkText(ctx, started, path, text)
 		if err != nil {
 			return summary, err
 		}
-		var result report
-		fileContext, cancel := context.WithTimeout(ctx, fileTimeout)
-		err = started.Evaluate(fileContext, "window.aunCheck("+string(encoded)+")", &result)
-		cancel()
-		if errors.Is(err, context.DeadlineExceeded) {
-			return summary, fmt.Errorf("%s: rendering took longer than %s", path, fileTimeout)
+		if document.Kind(path) != protocol.KindMarkdown {
+			result.HardWraps = nil
 		}
-		if err != nil {
-			return summary, fmt.Errorf("%s: %w", path, err)
+		summary.HardWraps += len(result.HardWraps)
+		if fix && len(result.HardWraps) > 0 {
+			text, err = joinHardWraps(path, text, result.HardWraps)
+			if err != nil {
+				return summary, fmt.Errorf("%s: %w", path, err)
+			}
+			// The failures are reported with their lines in the new text.
+			result, err = checkText(ctx, started, path, text)
+			if err != nil {
+				return summary, err
+			}
+			result.HardWraps = nil
 		}
 		summary.Blocks += result.Blocks
 		for _, finding := range result.Findings {
@@ -149,6 +163,43 @@ func Run(ctx context.Context, launch Launcher, address string, files []string, o
 			message, _, _ := strings.Cut(strings.TrimSpace(finding.Message), "\n")
 			fmt.Fprintf(output, "%s:%d: %s: %s\n", path, finding.Line, finding.Language, message)
 		}
+		for _, wrap := range result.HardWraps {
+			fmt.Fprintf(output, "%s:%d: warning: hard-wrapped over %d lines\n",
+				path, wrap.StartLine+1, wrap.EndLine-wrap.StartLine)
+		}
 	}
 	return summary, nil
+}
+
+func checkText(ctx context.Context, browser Browser, path, text string) (report, error) {
+	var result report
+	encoded, err := json.Marshal(text)
+	if err != nil {
+		return result, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, fileTimeout)
+	defer cancel()
+	err = browser.Evaluate(ctx, "window.aunCheck("+string(encoded)+")", &result)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return result, fmt.Errorf("%s: rendering took longer than %s", path, fileTimeout)
+	}
+	if err != nil {
+		return result, fmt.Errorf("%s: %w", path, err)
+	}
+	return result, nil
+}
+
+// joinHardWraps applies the wraps to the file and returns its new text.
+func joinHardWraps(path, text string, wraps []textlines.Hunk) (string, error) {
+	lines, err := textlines.Apply(textlines.Split(text), wraps)
+	if err != nil {
+		return "", err
+	}
+	// Writing replaces the file, which would turn a symbolic link into a copy.
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", err
+	}
+	joined := textlines.Join(lines)
+	return joined, document.Write(target, joined)
 }

@@ -31,7 +31,7 @@ aun opens a Markdown or other text file in the browser, shows it rendered, and l
 - The keys of Vim for moving around, in reading mode and in the normal mode of the Vim mode.
 - Renderer versions are yours to choose: bundled, a downloaded version, a content delivery network or a server, per renderer.
 - Neovim: live buffer contents without saving, cursor and scroll in step both ways, edits from the page land in the buffer as line patches with a three-way merge, and undo goes through Neovim's history.
-- `aun check` renders every diagram of files or folders in headless Chrome and reports failures as `file:line`, for git hooks and continuous integration.
+- `aun check` renders every diagram of files or folders in headless Chrome and reports failures as `file:line`, for git hooks and continuous integration. It warns about hard-wrapped text as well, and `--fix` joins it.
 - Every feature beyond the core is a module that can be switched off, is loaded on first use, and can be left out of the build.
 
 How it is built is described in [docs/architecture.md](docs/architecture.md); the reasons are in [docs/decisions](docs/decisions).
@@ -81,6 +81,7 @@ aun open notes.md                 # opens the browser
 aun open --no-browser notes.md    # prints the address instead
 aun open --port 8400 notes.md     # fixed port, for a port forward
 aun check docs/ README.md         # exit status 1 if a diagram fails
+aun check --fix docs/             # joins hard-wrapped lines as well
 aun update mermaid 13.0.0         # download a renderer version for offline use
 aun update mermaid latest
 aun version
@@ -132,8 +133,11 @@ The toolbar has the same as buttons, and "Copy SVG", "Save SVG" and "Save PNG" f
 
 ```text
 docs/design.md:42: mermaid: Parse error on line 3:
-aun check: 1 of 17 blocks in 5 files failed
+docs/design.md:58: warning: hard-wrapped over 3 lines
+aun check: 1 of 17 blocks in 5 files failed, 1 hard-wrapped texts (--fix joins them)
 ```
+
+A paragraph or list item that is wrapped over several source lines breaks in the middle of a sentence on the page, which shows source lines. Such text is a warning and leaves the exit status alone. `aun check --fix` joins its lines in the Markdown files and changes nothing else: code, tables, headings, metadata at the start of a file, and lines that end in two spaces, a backslash or `<br>` stay as they are.
 
 ### Keys
 

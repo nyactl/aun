@@ -22,7 +22,7 @@ const usage = `aun shows a text file rendered in the browser and saves edits bac
 
 Usage:
   aun open [options] FILE              open FILE in the browser
-  aun check [options] PATH...          render every diagram, report failures
+  aun check [options] PATH...          render every diagram, report failures and hard-wrapped text
   aun update [options] RENDERER VERSION  download a renderer version for offline use
   aun version                          print the version
 

@@ -13,6 +13,7 @@ import (
 func check(ctx context.Context, env environment, arguments []string) error {
 	line := newCommandLine(env, "check", "[options] PATH...")
 	chrome := line.String("chrome", "", "Chrome or Chromium `binary` to render with (default: the installed one)")
+	fix := line.Bool("fix", false, "join the lines of hard-wrapped paragraphs and list items in the files")
 	paths, err := line.parse(arguments)
 	if err != nil {
 		return err
@@ -45,7 +46,7 @@ func check(ctx context.Context, env environment, arguments []string) error {
 	served := make(chan error, 1)
 	go func() { served <- listening.Serve(ctx) }()
 
-	summary, err := checker.Run(ctx, checker.Chrome(chromePath), listening.CheckAddress(), files, env.output)
+	summary, err := checker.Run(ctx, checker.Chrome(chromePath), listening.CheckAddress(), files, *fix, env.output)
 	cancel()
 	if serveErr := <-served; err == nil {
 		err = serveErr
@@ -53,10 +54,21 @@ func check(ctx context.Context, env environment, arguments []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(env.errors, "aun check: %d of %d blocks in %d files failed\n",
-		len(summary.Findings), summary.Blocks, summary.Files)
+	fmt.Fprintf(env.errors, "aun check: %d of %d blocks in %d files failed%s\n",
+		len(summary.Findings), summary.Blocks, summary.Files, hardWrapSummary(summary.HardWraps, *fix))
 	if len(summary.Findings) > 0 {
 		return errFindings
 	}
 	return nil
+}
+
+func hardWrapSummary(count int, fixed bool) string {
+	switch {
+	case count == 0:
+		return ""
+	case fixed:
+		return fmt.Sprintf(", %d hard-wrapped texts joined", count)
+	default:
+		return fmt.Sprintf(", %d hard-wrapped texts (--fix joins them)", count)
+	}
 }

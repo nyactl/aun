@@ -179,7 +179,7 @@ flowchart LR
 
 Outcomes are cached by renderer, source text and theme. A failure is an outcome too: the widget shows the renderer's own message and the line it points at.
 
-`aun check` starts the same server without a document, opens `check.html` in headless Chrome, and calls the same render service for every block of every file. The page and the check cannot disagree, because there is only one implementation.
+`aun check` starts the same server without a document, opens `check.html` in headless Chrome, and calls the same render service for every block of every file. The page and the check cannot disagree, because there is only one implementation. Hard-wrapped text is found in the same page, in the same syntax tree the preview is built from (`core/markdown/hard-wraps.ts`); the page returns the joined lines as hunks, and `internal/check` reports them or, with `--fix`, applies them to the file.
 
 ## The session
 
